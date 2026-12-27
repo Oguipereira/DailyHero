@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Tela } from '@/components/Tela';
 import { Aviso, Cartao, Texto, Titulo2 } from '@/components/ui';
-import { JOGOS, type JogoId } from '@/data/catalogo';
+import { CenaTarefa } from '@/casa/CenaTarefa';
+import { HABITOS, JOGOS, type HabitoId, type JogoId } from '@/data/catalogo';
 import { OBJETOS } from '@/jogos/dados';
 import { Sprite } from '@/jogos/kit';
 import { COMPONENTES_JOGO, SEM_ROLAGEM } from '@/jogos/registro';
@@ -17,11 +18,11 @@ import { cores, espaco, fontes, modulos } from '@/theme/tokens';
 /**
  * Vitrine dos jogos (área dos adultos): abre qualquer jogo em qualquer nível, sem gravar nada
  * no relatório nem mudar o nível da criança. Serve para a família e o profissional conhecerem
- * os jogos, e para testar o app. Também mostra todos os desenhos (sprites).
- * Atalho direto: /vitrine?jogo=memoria&nivel=3
+ * os jogos, e para testar o app. Também mostra as animações das tarefas de casa e todos os desenhos (sprites).
+ * Atalhos diretos: /vitrine?jogo=memoria&nivel=3 · /vitrine?tarefa=dentes (&tirinha=1 para a versão parada)
  */
 export default function Vitrine() {
-  const params = useLocalSearchParams<{ jogo?: string; nivel?: string }>();
+  const params = useLocalSearchParams<{ jogo?: string; nivel?: string; tarefa?: string; tirinha?: string }>();
   const inicial = JOGOS.find((j) => j.id === params.jogo)?.id ?? null;
   const [jogo, setJogo] = useState<JogoId | null>(inicial);
   const [nivel, setNivel] = useState<Nivel>(nivelValido(params.nivel ?? 1));
@@ -90,6 +91,8 @@ export default function Vitrine() {
         <Texto suave tamanho={12}>1 = mais fácil, com dica rápida · 5 = mais difícil, dica só se pedir</Texto>
       </Cartao>
 
+      <VitrineTarefas inicial={HABITOS.find((h) => h.id === params.tarefa)?.id ?? 'dentes'} tirinhaInicial={params.tirinha === '1'} />
+
       {JOGOS.map((j) => {
         const m = modulos[j.modulo];
         return (
@@ -131,6 +134,61 @@ export default function Vitrine() {
         </View>
       </Cartao>
     </Tela>
+  );
+}
+
+/** As animações das tarefas de casa: escolha uma tarefa e veja os 3 passos (ou a tirinha parada). */
+function VitrineTarefas({ inicial, tirinhaInicial }: { inicial: HabitoId; tirinhaInicial: boolean }) {
+  const [id, setId] = useState<HabitoId>(inicial);
+  const [tirinha, setTirinha] = useState(tirinhaInicial);
+  const [passo, setPasso] = useState(0);
+  const [largura, setLargura] = useState(0);
+  const habito = HABITOS.find((h) => h.id === id)!;
+  useEffect(() => {
+    setPasso(0);
+    if (tirinha) return;
+    const t = setInterval(() => setPasso((p) => (p + 1) % 3), 2600);
+    return () => clearInterval(t);
+  }, [id, tirinha]);
+  return (
+    <Cartao estilo={{ gap: 10 }}>
+      <Titulo2>Tarefas de casa</Titulo2>
+      <Texto suave tamanho={12}>Os 3 passos que a criança assiste antes de pôr em ordem. A tirinha é o que aparece com "reduzir movimento".</Texto>
+      <View style={styles.chips}>
+        {HABITOS.map((h) => (
+          <Pressable
+            key={h.id}
+            onPress={() => setId(h.id)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: id === h.id }}
+            style={[styles.chip, id === h.id && styles.nivelOn]}>
+            <Text style={[styles.chipTxt, id === h.id && { color: '#FFFFFF' }]}>{h.nome}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <View testID="palco-vitrine" onLayout={(e) => setLargura(e.nativeEvent.layout.width)} style={styles.palcoVitrine}>
+        {largura > 0 ? (
+          tirinha ? (
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              {[0, 1, 2].map((i) => (
+                <View key={i} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
+                  <CenaTarefa habito={id} comodo={habito.comodo} passo={i} largura={(largura - 12) / 3} estatico />
+                  <Text style={styles.celulaTxt}>{`${i + 1}. ${habito.passos[i]}`}</Text>
+                </View>
+              ))}
+            </View>
+          ) : (
+            <View style={{ gap: 6, alignItems: 'center' }}>
+              <CenaTarefa habito={id} comodo={habito.comodo} passo={passo} largura={largura} />
+              <Text style={styles.nome}>{`${passo + 1}. ${habito.passos[passo]}`}</Text>
+            </View>
+          )
+        ) : null}
+      </View>
+      <Pressable onPress={() => setTirinha((v) => !v)} accessibilityRole="switch" accessibilityState={{ checked: tirinha }} style={styles.chip}>
+        <Text style={styles.chipTxt}>{tirinha ? 'Ver animada' : 'Ver como tirinha (parada)'}</Text>
+      </Pressable>
+    </Cartao>
   );
 }
 
@@ -187,6 +245,10 @@ const styles = StyleSheet.create({
   nome: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.texto },
   modulo: { fontFamily: fontes.texto, fontSize: 12 },
   folha: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: { minHeight: 44, paddingHorizontal: 12, borderRadius: 14, borderWidth: 2, borderColor: cores.borda, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.superficie },
+  chipTxt: { fontFamily: fontes.textoForte, fontSize: 13, color: cores.texto },
+  palcoVitrine: { width: '100%' },
   celula: { width: 72, alignItems: 'center', gap: 2, paddingVertical: 4, borderRadius: 10, backgroundColor: cores.fundo },
   celulaTxt: { fontFamily: fontes.texto, fontSize: 11, color: cores.textoSuave },
   resultado: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 20, gap: 8 },

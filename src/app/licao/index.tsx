@@ -1,18 +1,24 @@
 import { router } from 'expo-router';
+import { useCallback, useRef } from 'react';
 import { Text, View, useWindowDimensions } from 'react-native';
 
-import { CasaPixel, CASA_L } from '@/components/CasaPixel';
+import { CasaAberta, type CasaAbertaRef } from '@/casa/CasaAberta';
 import { BotaoPixel, CaixaLicao, TelaLicao } from '@/components/licao';
 import { HABITOS } from '@/data/catalogo';
 import { useApp, useTrilhaDeHoje } from '@/state/AppState';
 import { cores, fontes, modulos } from '@/theme/tokens';
 
-/** Primeira parte da lição: a casa vista de cima com as tasks obrigatórias. */
+/**
+ * Primeira parte da lição: a casa aberta, vista de cima.
+ * A criança anda com o herói pela casa (tocando no chão ou nos objetos) e vai até a tarefa marcada.
+ */
 export default function Casa() {
   const app = useApp();
   const trilha = useTrilhaDeHoje();
   const { width } = useWindowDimensions();
-  const escala = Math.min(3.6, (Math.min(width, 430) - 48) / CASA_L);
+  const casa = useRef<CasaAbertaRef>(null);
+  // Largura do mapa: a tela menos as margens (20 de cada lado) e a borda (4 de cada lado); em tablet, até 520.
+  const largura = Math.min(width - 40, 520) - 8;
   const total = app.habitos.length;
   const atual = app.tarefaAtual;
   const terminou = atual >= total;
@@ -23,9 +29,11 @@ export default function Casa() {
     ? { Quarto: modulos.socio, Banheiro: modulos.cog, Sala: modulos.hab, Cozinha: modulos.ling }[habito.comodo]
     : null;
 
+  const abrirTarefa = useCallback(() => router.push('/licao/tarefa'), []);
+
   return (
     <TelaLicao titulo="Tasks da casa" subtitulo={terminou || semHabito || !habito ? 'Tudo feito!' : `Agora: ${habito.comodo.toLowerCase()}`} progresso={atual} total={total}>
-      <CasaPixel habitos={app.habitos} atual={atual} escala={escala} />
+      <CasaAberta ref={casa} habitos={app.habitos} atual={atual} largura={largura} aoChegarNaTarefa={abrirTarefa} />
 
       {habito && tinta ? (
         <CaixaLicao>
@@ -33,8 +41,10 @@ export default function Casa() {
             {`AGORA · ${habito.comodo.toUpperCase()}`}
           </Text>
           <Text style={{ fontFamily: fontes.pixel, fontSize: 24, color: cores.texto }}>{habito.nome}</Text>
-          <Text style={{ fontFamily: fontes.texto, fontSize: 15, color: cores.textoSuave }}>{habito.dica}</Text>
-          <BotaoPixel titulo="Vamos lá!" onPress={() => router.push('/licao/tarefa')} />
+          <Text style={{ fontFamily: fontes.texto, fontSize: 15, color: cores.textoSuave }}>
+            {`${habito.dica}. Toque no anel dourado para o herói ir até lá.`}
+          </Text>
+          <BotaoPixel titulo="Ir até lá" onPress={() => casa.current?.irAteTarefa()} />
         </CaixaLicao>
       ) : (
         <CaixaLicao>

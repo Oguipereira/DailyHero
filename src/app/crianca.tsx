@@ -4,8 +4,8 @@ import { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { HeroiAnimado } from '@/casa/HeroiAnimado';
 import { BotaoPlay } from '@/components/BotaoPlay';
-import { Pixel, heroi } from '@/components/Pixel';
 import { SemanaOfensiva } from '@/components/ui';
 import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
 import { useApp, useTrilhaDeHoje } from '@/state/AppState';
@@ -52,7 +52,7 @@ export default function ModoCrianca() {
 
       <View style={styles.palco}>
         <Animated.View style={{ transform: [{ translateY }] }}>
-          <Pixel largura={12} altura={16} escala={12} rets={heroi()} />
+          <HeroiAnimado pose="frente" escala={9} />
         </Animated.View>
         <View style={styles.sombra} />
       </View>

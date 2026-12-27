@@ -53,7 +53,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "tsx --test src/jogos/*.test.ts"
+    "test": "tsx --test src/jogos/*.test.ts src/casa/*.test.ts"
   },
   "private": true
 }

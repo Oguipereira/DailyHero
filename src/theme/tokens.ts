@@ -61,3 +61,35 @@ export const espaco = { xs: 4, s: 8, m: 12, l: 16, xl: 20, xxl: 28 } as const;
 
 /** Área mínima de toque (acessibilidade): 44 pontos. */
 export const TOQUE_MINIMO = 44;
+
+/**
+ * Cores dos desenhos em pixel art montados no código (casa aberta e cenas das tarefas).
+ * As cores dos PNGs ficam nas próprias imagens; aqui só o que é desenhado com retângulos.
+ */
+export const arte = {
+  contorno: '#2A2550',
+  madeira: '#C98A4B',
+  madeiraEscura: '#8A5530',
+  louca: '#FFFFFF',
+  loucaSombra: '#C9C9DE',
+  agua: '#5CC8F2',
+  aguaClara: '#9ED8F2',
+  espuma: '#E9F7FD',
+  lencol: '#F4F1FF',
+  lencolDobra: '#D9D2F7',
+  metal: '#B4B8D0',
+  metalEscuro: '#7A7FA0',
+  coracao: '#FF6FA8',
+  camisaAdulto: '#2DBE93',
+  camisaAdultoSombra: '#1E9C78',
+  ok: '#2DBE93',
+  brilhoOuro: 'rgba(255,216,61,0.18)',
+  fundoQuarto: '#EFE7FE',
+  fundoBanheiro: '#DDF3FB',
+  fundoSala: '#FBEFD9',
+  fundoCozinha: '#FFF4D6',
+  chaoQuarto: '#E8C391',
+  chaoBanheiro: '#BFE3F2',
+  chaoSala: '#F0D3A4',
+  chaoCozinha: '#FFE0A0',
+} as const;

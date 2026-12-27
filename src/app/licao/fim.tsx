@@ -4,7 +4,8 @@ import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BotaoPixel } from '@/components/licao';
-import { Pixel, heroi, rosto } from '@/components/Pixel';
+import { HeroiAnimado } from '@/casa/HeroiAnimado';
+import { Pixel, rosto } from '@/components/Pixel';
 import { SemanaOfensiva } from '@/components/ui';
 import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
 import { useApp, useTrilhaDeHoje, type Sentimento } from '@/state/AppState';
@@ -48,7 +49,7 @@ export default function Fim() {
     <SafeAreaView style={styles.raiz}>
       <ScrollView contentContainerStyle={styles.corpo}>
         <Animated.View style={{ alignSelf: 'center', transform: [{ translateY: pulo.interpolate({ inputRange: [0, 1], outputRange: [0, -10] }) }] }}>
-          <Pixel largura={12} altura={16} escala={9} rets={heroi()} />
+          <HeroiAnimado pose="acao" escala={7} />
         </Animated.View>
 
         <View style={{ alignItems: 'center', gap: 6 }}>
