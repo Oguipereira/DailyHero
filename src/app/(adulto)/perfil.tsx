@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Tela } from '@/components/Tela';
+import { SeletorIdioma } from '@/components/Bandeira';
 import { Botao, Cartao, Texto, Titulo2 } from '@/components/ui';
 import { useApp } from '@/state/AppState';
 import { cores, fontes } from '@/theme/tokens';
@@ -90,6 +91,12 @@ export default function Perfil() {
       <Cartao estilo={{ padding: 4, gap: 0 }}>
         <Linha icone="home-outline" titulo="Hábitos da casa" sub={`${app.habitos.length} hábitos · tocar para editar a ordem`} onPress={() => router.push({ pathname: '/habitos', params: { de: 'perfil' } })} fundo="#DFF7EF" tinta="#0D6650" />
         <Linha icone="keypad-outline" titulo="PIN dos adultos" sub={app.temPin ? 'Trocar o PIN' : 'Ainda não criado · tocar para criar'} onPress={() => router.push({ pathname: '/pin-novo', params: { origem: 'trocar' } })} fundo="#F1EAFE" tinta="#5B2DB8" />
+      </Cartao>
+
+      <Cartao estilo={{ gap: 10 }}>
+        <Titulo2>Idioma do modo criança</Titulo2>
+        <Texto suave tamanho={13}>Textos e narração das missões da casa, das tarefas e do início. Os jogos ganham tradução na próxima versão.</Texto>
+        <SeletorIdioma valor={app.idioma} onChange={app.mudarIdioma} rotulo="Idioma do modo criança" />
       </Cartao>
 
       <Cartao estilo={{ gap: 0 }}>

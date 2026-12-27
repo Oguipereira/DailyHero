@@ -17,6 +17,7 @@ import { Animated, Easing, Pressable, StyleSheet, Text, View, type StyleProp, ty
 
 import { BotaoPixel, CaixaLicao, Surgir } from '@/components/licao';
 import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
+import { VOZ } from '@/i18n/idiomas';
 import { useAppOpcional } from '@/state/AppState';
 import { cores, fontes } from '@/theme/tokens';
 
@@ -85,9 +86,16 @@ export function useSons() {
 
 // ------------------------------------------------------------------ narração
 
-/** Fala em voz alta (se a narração estiver ligada no Perfil). `forcar` é para quando a criança aperta o botão de ouvir. */
-export function useNarracao() {
-  const ligado = useAppOpcional()?.ajustes.narracao !== false;
+/**
+ * Fala em voz alta (se a narração estiver ligada no Perfil). `forcar` é para quando a criança aperta o botão de ouvir.
+ * `noIdioma`: o texto já vem traduzido, então fala na voz do idioma escolhido.
+ * Sem isso, fala em português (os jogos ainda não foram traduzidos; uma voz em inglês lendo
+ * texto em português ficaria incompreensível).
+ */
+export function useNarracao(noIdioma = false) {
+  const app = useAppOpcional();
+  const ligado = app?.ajustes.narracao !== false;
+  const voz = VOZ[noIdioma ? (app?.idioma ?? 'pt') : 'pt'];
   useEffect(
     () => () => {
       Speech.stop();
@@ -98,9 +106,9 @@ export function useNarracao() {
     (texto: string, forcar = false) => {
       if (!ligado && !forcar) return;
       Speech.stop();
-      Speech.speak(texto, { language: 'pt-BR', rate: 0.88 });
+      Speech.speak(texto, { language: voz, rate: 0.88 });
     },
-    [ligado],
+    [ligado, voz],
   );
 }
 

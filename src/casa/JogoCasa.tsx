@@ -23,10 +23,13 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { BotaoDuo } from '@/components/BotaoDuo';
 import { HABITOS, type HabitoId } from '@/data/catalogo';
+import type { Aparencia } from '@/heroi/aparencia';
 import { HeroiVetor, caminhoEstrela, type Acao } from '@/heroi/HeroiVetor';
 import { Objeto } from '@/heroi/objetos';
 import type { ObjetoId } from '@/heroi/objetosIds';
 import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
+import { objetoCasaNoIdioma } from '@/i18n/catalogo';
+import { useIdioma } from '@/i18n/useIdioma';
 import { useNarracao } from '@/jogos/kit';
 import { FISICA } from '@/jogos/regras';
 import { useApp } from '@/state/AppState';
@@ -152,7 +155,8 @@ export function JogoCasa({
 }) {
   const app = useApp();
   const reduzido = useMovimentoReduzido();
-  const falar = useNarracao();
+  const falar = useNarracao(true);
+  const { t, tarefa, comodo: nomeComodo, idioma } = useIdioma();
   const [vp, setVp] = useState<{ w: number; h: number } | null>(null);
   const k = vp ? Math.min(Math.max(vp.w / 8, 46), 66) / (2 * PROJ.X[0]) : 0.35; // largura de um quadradinho: ~50 pt
   const mundoW = CASA_TAM[0] * k;
@@ -223,7 +227,7 @@ export function JogoCasa({
   useEffect(() => {
     if (!abertura || !vp) return;
     aberturaVista = chaveLicao;
-    falar(`Hoje você tem ${habitos.length} missões em casa. Vamos lá!`);
+    falar(t('falaInicioCasa', { n: habitos.length }));
     if (reduzido) return; // sem zoom: fica no cartão até tocar em "Começar"
     boia.value = withRepeat(withSequence(withTiming(-1, { duration: 1100, easing: Easing.inOut(Easing.sin) }), withTiming(1, { duration: 1100, easing: Easing.inOut(Easing.sin) })), -1, true);
     intro.value = withDelay(ABERTURA_CARTAO_MS, withTiming(1, { duration: ABERTURA_ZOOM_MS, easing: Easing.linear }));
@@ -247,8 +251,8 @@ export function JogoCasa({
     setModo((m) => (m === 'acenar' ? m : 'parado'));
     setParado(false);
     setFesta(null);
-    if (habitoAtual) falar(`Agora: ${habitoAtual.nome}. ${habitoAtual.dica}.`);
-    else falar('Casa completa! Agora vamos para os jogos.');
+    if (habitoAtual) falar(t('falaAgora', { nome: tarefa(habitoAtual).nome, dica: tarefa(habitoAtual).dica }));
+    else falar(t('falaCasaCompleta'));
   }, [idAtual, abertura]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -286,23 +290,24 @@ export function JogoCasa({
         setDir('baixo');
         const [x, y] = paraTela(pos.x + 0.5, pos.z + 0.5, CHAO);
         setFesta({ id: Date.now(), x: x * k, y: y * k });
-        falar(`Muito bem! ${h.nome}.`);
+        falar(t('falaMuitoBem', { nome: tarefa(h).nome }));
         depois(reduzido ? 500 : FESTA_MS, () => aoChegarNaTarefa(h.id));
         return;
       }
       setModo('parado');
       if (h && indice < atual) {
-        setBalao({ texto: 'Já fez!', obj: o, chave: Date.now() });
-        falar(`${h.nome}. Já fez!`);
+        setBalao({ texto: t('jaFez'), obj: o, chave: Date.now() });
+        falar(t('falaJaFez', { nome: tarefa(h).nome }));
       } else if (h) {
-        setBalao({ texto: `${h.nome} · depois`, obj: o, chave: Date.now() });
-        falar(`${h.nome}. Isso é depois.`);
+        setBalao({ texto: t('baloesDepois', { nome: tarefa(h).nome }), obj: o, chave: Date.now() });
+        falar(t('falaDepois', { nome: tarefa(h).nome }));
       } else {
-        setBalao({ texto: o.nome, obj: o, chave: Date.now() });
-        falar(o.nome);
+        const nome = objetoCasaNoIdioma(o.nome, idioma);
+        setBalao({ texto: nome, obj: o, chave: Date.now() });
+        falar(nome);
       }
     },
-    [habitos, atual, idAtual, falar, reduzido, aoChegarNaTarefa, k],
+    [habitos, atual, idAtual, falar, reduzido, aoChegarNaTarefa, k, t, tarefa, idioma],
   );
 
   // ---------- andar
@@ -505,8 +510,13 @@ export function JogoCasa({
             style={StyleSheet.absoluteFill}
             accessible
             accessibilityRole="image"
-            accessibilityLabel={`Casa. O herói está ${comodo === 'Quintal' ? 'no quintal' : `${comodo === 'Sala' || comodo === 'Cozinha' ? 'na' : 'no'} ${comodo.toLowerCase()}`}.${habitoAtual && objAtual ? ` Missão de agora: ${habitoAtual.nome}. Vá até: ${objAtual.nome.toLowerCase()}.` : ''}`}
-            accessibilityHint="Toque na casa para o herói andar e arraste para olhar em volta. Ou use o botão Ir até lá.">
+            accessibilityLabel={
+              (idioma === 'pt'
+                ? `Casa. O herói está ${comodo === 'Quintal' ? 'no quintal' : `${comodo === 'Sala' || comodo === 'Cozinha' ? 'na' : 'no'} ${comodo.toLowerCase()}`}.`
+                : t('casaRotulo', { onde: comodo === 'Quintal' ? t('noQuintal') : t('noComodo', { comodo: nomeComodo(comodo) }) })) +
+              (habitoAtual && objAtual ? t('casaRotuloMissao', { nome: tarefa(habitoAtual).nome, obj: objetoCasaNoIdioma(objAtual.nome, idioma).toLowerCase() }) : '')
+            }
+            accessibilityHint={t('casaDica')}>
             {/* pointerEvents none: o toque e o arrasto ficam com a camada do gesto (na web, a imagem tentaria ser arrastada) */}
             <Animated.View pointerEvents="none" style={[styles.mundo, { width: mundoW, height: mundoH }, estiloMundo]}>
               <Image source={IMG_FUNDO} style={[StyleSheet.absoluteFill, { zIndex: 0 }]} contentFit="fill" transition={0} accessible={false} />
@@ -588,26 +598,26 @@ export function JogoCasa({
                     <Objeto id={ICONE_TAREFA[habitoAtual.id]} tam={38} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.painelSobre}>{`MISSÃO ${atual + 1} DE ${habitos.length}`}</Text>
+                    <Text style={styles.painelSobre}>{t('missaoDe', { n: atual + 1, total: habitos.length })}</Text>
                     <Text style={styles.painelNome} numberOfLines={1}>
-                      {habitoAtual.nome}
+                      {tarefa(habitoAtual).nome}
                     </Text>
-                    <Text style={styles.painelDica} numberOfLines={2}>{`${habitoAtual.dica}.`}</Text>
+                    <Text style={styles.painelDica} numberOfLines={2}>{`${tarefa(habitoAtual).dica}.`}</Text>
                   </View>
                 </View>
-                <BotaoDuo titulo="Ir até lá" onPress={irAteMissao} />
+                <BotaoDuo titulo={t('irAteLa')} onPress={irAteMissao} />
               </>
             ) : (
               <>
-                <Text style={[styles.painelNome, { textAlign: 'center' }]}>Casa completa!</Text>
-                <BotaoDuo titulo="Ir para os jogos" cor="azul" onPress={aoTerminar} />
+                <Text style={[styles.painelNome, { textAlign: 'center' }]}>{t('casaCompleta')}</Text>
+                <BotaoDuo titulo={t('irJogos')} cor="azul" onPress={aoTerminar} />
               </>
             )}
           </Animated.View>
         </>
       ) : null}
 
-      {vp && abertura ? <CartaoAbertura habitos={habitos} reduzido={reduzido} aoComecar={terminarAbertura} /> : null}
+      {vp && abertura ? <CartaoAbertura habitos={habitos} reduzido={reduzido} aoComecar={terminarAbertura} aparencia={app.aparencia} /> : null}
     </View>
   );
 }
@@ -858,8 +868,9 @@ function Visto({ x, y }: { x: number; y: number }) {
 // ---------------------------------------------------------------- HUD
 /** Missões do dia no topo: feitas com ✓, a de agora com destaque dourado, as próximas apagadinhas. */
 function Missoes({ habitos, atual }: { habitos: HabitoId[]; atual: number }) {
+  const { t } = useIdioma();
   return (
-    <View style={styles.missoes} accessible accessibilityLabel={`Missão ${Math.min(atual + 1, habitos.length)} de ${habitos.length}`}>
+    <View style={styles.missoes} accessible accessibilityLabel={t('missaoDeRotulo', { n: Math.min(atual + 1, habitos.length), total: habitos.length })}>
       {habitos.map((id, i) => {
         const feita = i < atual;
         const agora = i === atual;
@@ -913,20 +924,24 @@ function SetaMissao({
   return (
     <Animated.View pointerEvents="none" style={[styles.seta, estilo]}>
       <Svg width={22} height={22} viewBox="0 0 22 22">
-        <Polygon points="6,3 19,11 6,19 9,11" fill={cores.licaoBorda} />
+        <Polygon points="6,3 19,11 6,19 9,11" fill={duo.branco} />
       </Svg>
     </Animated.View>
   );
 }
 
 /** Abertura do jogo: as missões de hoje aparecendo uma a uma (sequência visual da rotina). */
-function CartaoAbertura({ habitos, reduzido, aoComecar }: { habitos: HabitoId[]; reduzido: boolean; aoComecar: () => void }) {
+function CartaoAbertura({ habitos, reduzido, aoComecar, aparencia }: { habitos: HabitoId[]; reduzido: boolean; aoComecar: () => void; aparencia: Aparencia }) {
+  const { t } = useIdioma();
   return (
     <Animated.View entering={reduzido ? undefined : FadeInDown.springify().damping(14)} exiting={reduzido ? undefined : FadeOut.duration(250)} style={styles.abertura}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={aoComecar} accessibilityRole="button" accessibilityLabel="Começar as missões" />
+      <Pressable style={StyleSheet.absoluteFill} onPress={aoComecar} accessibilityRole="button" accessibilityLabel={t('comecarMissoes')} />
       <View style={styles.aberturaCartao} pointerEvents="box-none">
-        <Text style={styles.aberturaSobre}>DIA DE HERÓI</Text>
-        <Text style={styles.aberturaTitulo}>{`${habitos.length} missões em casa`}</Text>
+        <View style={styles.aberturaHeroi} pointerEvents="none">
+          <HeroiVetor aparencia={aparencia} tamanho={78} acao="acenar" />
+        </View>
+        <Text style={styles.aberturaSobre}>{t('diaDeHeroi')}</Text>
+        <Text style={styles.aberturaTitulo}>{t('nMissoesCasa', { n: habitos.length })}</Text>
         <View style={styles.aberturaIcones}>
           {habitos.map((id, i) => {
             return (
@@ -937,7 +952,7 @@ function CartaoAbertura({ habitos, reduzido, aoComecar }: { habitos: HabitoId[];
             );
           })}
         </View>
-        {reduzido ? <BotaoDuo titulo="Começar" onPress={aoComecar} /> : <Text style={styles.aberturaDica}>Toque para começar</Text>}
+        <BotaoDuo titulo={t('comecar')} onPress={aoComecar} estilo={{ alignSelf: 'stretch' }} />
       </View>
     </Animated.View>
   );
@@ -954,10 +969,10 @@ const styles = StyleSheet.create({
   balaoBico: { width: 0, height: 0, borderLeftWidth: 8, borderRightWidth: 8, borderTopWidth: 9, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: cores.ouro },
   balaoPequeno: { position: 'absolute', width: 30, height: 30, borderRadius: 10, backgroundColor: arte.louca, borderWidth: 2, borderColor: arte.contorno, alignItems: 'center', justifyContent: 'center', opacity: 0.85 },
   balaoNome: { position: 'absolute', width: 140, paddingVertical: 6, paddingHorizontal: 8, backgroundColor: arte.louca, borderWidth: 3, borderColor: arte.contorno, borderRadius: 12, alignItems: 'center', zIndex: 400 },
-  balaoNomeTxt: { fontFamily: fontes.pixel, fontSize: 16, color: cores.texto, textAlign: 'center' },
+  balaoNomeTxt: { fontFamily: fontes.titulo, fontSize: 16, color: duo.tinta, textAlign: 'center' },
   visto: { position: 'absolute', width: 24, height: 24, borderRadius: 12, backgroundColor: arte.ok, borderWidth: 2, borderColor: arte.contorno, alignItems: 'center', justifyContent: 'center' },
   vistoTxt: { fontFamily: fontes.textoForte, fontSize: 13, lineHeight: 16, color: arte.louca },
-  zzz: { fontFamily: fontes.pixel, fontSize: 14, color: cores.primariaEscura },
+  zzz: { fontFamily: fontes.titulo, fontSize: 15, color: cores.primariaEscura },
   missoes: {
     position: 'absolute',
     top: 8,
@@ -966,14 +981,17 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 8,
     paddingVertical: 6,
-    borderRadius: 18,
-    backgroundColor: arte.vidroEscuro,
+    borderRadius: 20,
+    backgroundColor: duo.branco,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderColor: duo.cinza,
   },
-  missao: { width: 30, height: 30, borderRadius: 15, backgroundColor: arte.louca, alignItems: 'center', justifyContent: 'center' },
-  missaoAgora: { width: 36, height: 36, borderRadius: 18, borderWidth: 3, borderColor: cores.ouro },
-  missaoVisto: { position: 'absolute', right: -3, bottom: -3, width: 15, height: 15, borderRadius: 8, backgroundColor: arte.ok, alignItems: 'center', justifyContent: 'center' },
+  missao: { width: 30, height: 30, borderRadius: 15, backgroundColor: duo.azulClaro, alignItems: 'center', justifyContent: 'center' },
+  missaoAgora: { width: 36, height: 36, borderRadius: 18, borderWidth: 3, borderColor: duo.azul, backgroundColor: duo.azulClaro },
+  missaoVisto: { position: 'absolute', right: -3, bottom: -3, width: 15, height: 15, borderRadius: 8, backgroundColor: duo.verde, alignItems: 'center', justifyContent: 'center' },
   missaoVistoTxt: { fontFamily: fontes.textoForte, fontSize: 9, lineHeight: 11, color: arte.louca },
-  seta: { position: 'absolute', left: 0, top: 0, width: 44, height: 44, borderRadius: 22, backgroundColor: cores.ouro, borderWidth: 3, borderColor: cores.licaoBorda, alignItems: 'center', justifyContent: 'center' },
+  seta: { position: 'absolute', left: 0, top: 0, width: 44, height: 44, borderRadius: 22, backgroundColor: duo.azul, borderWidth: 3, borderColor: duo.branco, alignItems: 'center', justifyContent: 'center' },
   painel: {
     position: 'absolute',
     left: 12,
@@ -981,22 +999,44 @@ const styles = StyleSheet.create({
     bottom: 12,
     padding: 14,
     gap: 10,
-    borderRadius: 20,
-    backgroundColor: cores.licaoSuperficie,
-    borderWidth: 3,
-    borderColor: cores.licaoBorda,
+    borderRadius: 22,
+    backgroundColor: duo.branco,
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    borderColor: duo.cinza,
   },
   painelTopo: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  painelIcone: { width: 54, height: 54, borderRadius: 16, backgroundColor: arte.louca, borderWidth: 3, borderColor: cores.ouro, alignItems: 'center', justifyContent: 'center' },
-  painelSobre: { fontFamily: fontes.textoForte, fontSize: 11, letterSpacing: 0.8, color: cores.ouroClaro },
-  painelNome: { fontFamily: fontes.pixel, fontSize: 22, color: '#FFFFFF' },
-  painelDica: { fontFamily: fontes.texto, fontSize: 13, color: cores.licaoTextoSuave },
+  painelIcone: { width: 56, height: 56, borderRadius: 16, backgroundColor: duo.azulClaro, borderWidth: 2, borderBottomWidth: 4, borderColor: duo.azul, alignItems: 'center', justifyContent: 'center' },
+  painelSobre: { fontFamily: fontes.textoForte, fontSize: 11, letterSpacing: 0.8, color: duo.anilEscuro },
+  painelNome: { fontFamily: fontes.titulo, fontSize: 22, color: duo.tinta },
+  painelDica: { fontFamily: fontes.texto, fontSize: 13, color: duo.tintaSuave },
   abertura: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'flex-end', padding: 14 },
-  aberturaCartao: { borderRadius: 22, padding: 18, gap: 10, alignItems: 'center', backgroundColor: cores.licaoSuperficie, borderWidth: 3, borderColor: cores.ouro },
-  aberturaSobre: { fontFamily: fontes.textoForte, fontSize: 12, letterSpacing: 1, color: cores.ouroClaro },
-  aberturaTitulo: { fontFamily: fontes.pixel, fontSize: 26, color: '#FFFFFF', textAlign: 'center' },
+  aberturaCartao: {
+    borderRadius: 24,
+    padding: 18,
+    paddingTop: 64,
+    gap: 10,
+    alignItems: 'center',
+    backgroundColor: duo.branco,
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    borderColor: duo.cinza,
+  },
+  aberturaHeroi: { position: 'absolute', top: -62, alignSelf: 'center' },
+  aberturaSobre: { fontFamily: fontes.textoForte, fontSize: 12, letterSpacing: 1, color: duo.anilEscuro },
+  aberturaTitulo: { fontFamily: fontes.titulo, fontSize: 26, color: duo.tinta, textAlign: 'center' },
   aberturaIcones: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
-  aberturaIcone: { width: 44, height: 50, borderRadius: 14, backgroundColor: arte.louca, alignItems: 'center', justifyContent: 'center', paddingTop: 2 },
-  aberturaNum: { fontFamily: fontes.textoForte, fontSize: 10, color: cores.textoSuave },
-  aberturaDica: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.licaoTextoSuave },
+  aberturaIcone: {
+    width: 46,
+    height: 54,
+    borderRadius: 14,
+    backgroundColor: duo.azulClaro,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderColor: duo.aguaBorda,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 2,
+  },
+  aberturaNum: { fontFamily: fontes.textoForte, fontSize: 11, color: duo.tintaSuave },
 });

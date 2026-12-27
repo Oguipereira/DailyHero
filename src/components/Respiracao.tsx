@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 
 import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
+import { useIdioma } from '@/i18n/useIdioma';
 import { cores, fontes } from '@/theme/tokens';
 
 const FASE_SEG = 4;
@@ -12,6 +13,7 @@ const FASE_SEG = 4;
  * `reiniciar` muda de valor para recomeçar a contagem ("mais um pouquinho").
  */
 export function Respiracao({ reiniciar = 0 }: { reiniciar?: number }) {
+  const { t } = useIdioma();
   const reduzido = useMovimentoReduzido();
   const escala = useRef(new Animated.Value(0)).current;
   const [inspira, setInspira] = useState(true);
@@ -51,13 +53,13 @@ export function Respiracao({ reiniciar = 0 }: { reiniciar?: number }) {
     <View style={styles.centro}>
       <Animated.View style={[styles.anel1, { transform: [{ scale }] }]}>
         <View style={styles.anel2}>
-          <View style={styles.anel3} accessible accessibilityLiveRegion="polite" accessibilityLabel={`${inspira ? 'Inspira' : 'Solta'}, ${conta}`}>
-            <Text style={styles.fase}>{inspira ? 'Inspira' : 'Solta'}</Text>
+          <View style={styles.anel3} accessible accessibilityLiveRegion="polite" accessibilityLabel={`${inspira ? t('inspira') : t('solta')}, ${conta}`}>
+            <Text style={styles.fase}>{inspira ? t('inspira') : t('solta')}</Text>
             <Text style={styles.conta}>{conta}</Text>
           </View>
         </View>
       </Animated.View>
-      <Text style={styles.texto}>O círculo cresce: puxe o ar. Ele diminui: solte devagar.</Text>
+      <Text style={styles.texto}>{t('respiraDica')}</Text>
     </View>
   );
 }

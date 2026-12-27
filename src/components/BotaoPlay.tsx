@@ -3,10 +3,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { duo, fontes } from '@/theme/tokens';
 
-type Props = { onPress: () => void; rotulo?: string };
+type Props = { onPress: () => void; rotulo?: string; acessivel?: string };
 
 /** O botão PLAY (estilo Duolingo): verde, grande, com a faixa escura embaixo que some quando aperta. */
-export function BotaoPlay({ onPress, rotulo = 'PLAY' }: Props) {
+export function BotaoPlay({ onPress, rotulo = 'PLAY', acessivel = 'Play: começar a lição de hoje' }: Props) {
   const [apertado, setApertado] = useState(false);
   return (
     <Pressable
@@ -14,7 +14,7 @@ export function BotaoPlay({ onPress, rotulo = 'PLAY' }: Props) {
       onPressIn={() => setApertado(true)}
       onPressOut={() => setApertado(false)}
       accessibilityRole="button"
-      accessibilityLabel="Play: começar a lição de hoje"
+      accessibilityLabel={acessivel}
       style={styles.caixa}>
       <View style={styles.sombra} />
       <View style={[styles.frente, { transform: [{ translateY: apertado ? 6 : 0 }] }]}>

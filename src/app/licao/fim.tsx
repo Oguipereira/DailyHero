@@ -8,14 +8,16 @@ import { BotaoDuo } from '@/components/BotaoDuo';
 import { Confete } from '@/components/Confete';
 import { CartaoOfensiva } from '@/components/Ofensiva';
 import { HeroiVetor } from '@/heroi/HeroiVetor';
+import type { Chave } from '@/i18n/textos';
+import { useIdioma } from '@/i18n/useIdioma';
 import { useApp, useTrilhaDeHoje, type Sentimento } from '@/state/AppState';
 import { duo, espaco, fontes } from '@/theme/tokens';
 
 type Cara = 'feliz' | 'calmo' | 'triste';
-const CARINHAS: { valor: Sentimento; rotulo: string; cara: Cara; cor: string; sombra: string }[] = [
-  { valor: 'bem', rotulo: 'Bem', cara: 'feliz', cor: duo.amarelo, sombra: duo.amareloEscuro },
-  { valor: 'mais', rotulo: 'Mais ou menos', cara: 'calmo', cor: duo.azul, sombra: duo.azulEscuro },
-  { valor: 'chateado', rotulo: 'Chateado', cara: 'triste', cor: duo.roxo, sombra: duo.roxoEscuro },
+const CARINHAS: { valor: Sentimento; rotulo: Chave; cara: Cara; cor: string; sombra: string }[] = [
+  { valor: 'bem', rotulo: 'sentiuBem', cara: 'feliz', cor: duo.amarelo, sombra: duo.amareloEscuro },
+  { valor: 'mais', rotulo: 'sentiuMais', cara: 'calmo', cor: duo.azul, sombra: duo.azulEscuro },
+  { valor: 'chateado', rotulo: 'sentiuChateado', cara: 'triste', cor: duo.roxo, sombra: duo.roxoEscuro },
 ];
 
 /** Carinha redonda em vetor para "Como você se sentiu hoje?". */
@@ -36,6 +38,7 @@ function Carinha({ cara, cor, sombra, tam }: { cara: Cara; cor: string; sombra: 
 /** Fim da lição: o herói comemora, a estrela do dia entra na semana e a criança diz como se sentiu. Sem "jogar de novo". */
 export default function Fim() {
   const app = useApp();
+  const { t: tr } = useIdioma();
   const { width } = useWindowDimensions();
   const [festa, setFesta] = useState(true);
   useEffect(() => {
@@ -56,15 +59,15 @@ export default function Fim() {
     <SafeAreaView style={styles.raiz}>
       <Confete largura={width} altura={420} />
       <ScrollView contentContainerStyle={styles.corpo}>
-        <View style={{ alignSelf: 'center', height: 190, justifyContent: 'flex-end' }} accessible accessibilityLabel="O herói pulando de alegria">
+        <View style={{ alignSelf: 'center', height: 190, justifyContent: 'flex-end' }} accessible accessibilityLabel={tr('heroiPulando')}>
           <HeroiVetor aparencia={app.aparencia} tamanho={124} acao={festa ? 'comemorar' : 'acenar'} />
         </View>
 
         <View style={{ alignItems: 'center', gap: 6 }}>
           <Text accessibilityRole="header" style={styles.titulo}>
-            Lição completa!
+            {tr('licaoCompleta')}
           </Text>
-          <Text style={styles.sub}>{`Você fez as ${app.habitos.length} missões e os ${trilha.length} jogos.`}</Text>
+          <Text style={styles.sub}>{tr('vocefez', { casa: app.habitos.length, jogos: trilha.length })}</Text>
         </View>
 
         <CartaoOfensiva
@@ -72,16 +75,16 @@ export default function Fim() {
           dias={app.semana.map((f, i) => f || i === hoje)}
           hojeIndice={-1}
           novo={app.licaoConcluidaHoje ? -1 : hoje}
-          frase="Mais uma estrela na sua semana!"
+          frase={tr('maisEstrela')}
           extra={
             <View style={styles.mais1}>
-              <Text style={styles.mais1Txt}>+1 hoje</Text>
+              <Text style={styles.mais1Txt}>{tr('mais1')}</Text>
             </View>
           }
         />
 
         <View style={{ gap: 10 }}>
-          <Text style={styles.pergunta}>Como você se sentiu hoje?</Text>
+          <Text style={styles.pergunta}>{tr('comoSentiu')}</Text>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {CARINHAS.map((c) => {
               const on = sentimento === c.valor;
@@ -91,10 +94,10 @@ export default function Fim() {
                   onPress={() => setSentimento(c.valor)}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: on }}
-                  accessibilityLabel={c.rotulo}
+                  accessibilityLabel={tr(c.rotulo)}
                   style={[styles.carinha, on && styles.carinhaOn]}>
                   <Carinha cara={c.cara} cor={c.cor} sombra={c.sombra} tam={46} />
-                  <Text style={[styles.carinhaTxt, on && { color: duo.azul }]}>{c.rotulo}</Text>
+                  <Text style={[styles.carinhaTxt, on && { color: duo.azul }]}>{tr(c.rotulo)}</Text>
                 </Pressable>
               );
             })}
@@ -102,12 +105,12 @@ export default function Fim() {
         </View>
 
         <View style={styles.aviso}>
-          <Text style={styles.avisoTxt}>O relatório de hoje já foi para sua família e terapeuta.</Text>
+          <Text style={styles.avisoTxt}>{tr('relatorioEnviado')}</Text>
         </View>
 
         <View style={{ gap: 10, marginTop: espaco.s }}>
-          <Text style={styles.ate}>Até amanhã, herói!</Text>
-          <BotaoDuo titulo="Voltar ao início" onPress={voltar} />
+          <Text style={styles.ate}>{tr('ateAmanha')}</Text>
+          <BotaoDuo titulo={tr('voltarInicio')} onPress={voltar} />
         </View>
       </ScrollView>
     </SafeAreaView>

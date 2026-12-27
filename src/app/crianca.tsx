@@ -8,6 +8,7 @@ import Svg, { Defs, Ellipse, LinearGradient, Rect, Stop } from 'react-native-svg
 import { BotaoPlay } from '@/components/BotaoPlay';
 import { CartaoOfensiva } from '@/components/Ofensiva';
 import { HeroiVetor, type Acao } from '@/heroi/HeroiVetor';
+import { useIdioma } from '@/i18n/useIdioma';
 import { useApp, useTrilhaDeHoje } from '@/state/AppState';
 import { duo, espaco, fontes, TOQUE_MINIMO } from '@/theme/tokens';
 
@@ -19,6 +20,7 @@ import { duo, espaco, fontes, TOQUE_MINIMO } from '@/theme/tokens';
 export default function ModoCrianca() {
   const app = useApp();
   const trilha = useTrilhaDeHoje();
+  const { t } = useIdioma();
   const hoje = new Date().getDay();
   const [acao, setAcao] = useState<Acao>('acenar');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -47,17 +49,17 @@ export default function ModoCrianca() {
       </Svg>
       <SafeAreaView style={styles.conteudo}>
         <View style={styles.topo}>
-          <Pressable onPress={() => router.push('/meu-heroi')} accessibilityRole="button" accessibilityLabel="Meu herói: mudar o seu herói" style={styles.botaoTopo}>
+          <Pressable onPress={() => router.push('/meu-heroi')} accessibilityRole="button" accessibilityLabel={t('meuHeroiBotao')} style={styles.botaoTopo}>
             <Ionicons name="shirt" size={22} color={duo.azul} />
           </Pressable>
-          <Pressable onPress={() => router.push('/pin')} accessibilityRole="button" accessibilityLabel="Área dos adultos" style={styles.botaoTopo}>
+          <Pressable onPress={() => router.push('/pin')} accessibilityRole="button" accessibilityLabel={t('areaAdultos')} style={styles.botaoTopo}>
             <Ionicons name="lock-closed" size={20} color={duo.cinzaEscuro} />
           </Pressable>
         </View>
 
-        <Text style={styles.ola}>{`Oi, ${app.nomeCrianca}!`}</Text>
+        <Text style={styles.ola}>{t('ola', { nome: app.nomeCrianca })}</Text>
 
-        <Pressable onPress={() => acenar()} accessibilityRole="button" accessibilityLabel="Seu herói. Toque para ele acenar." style={styles.palco}>
+        <Pressable onPress={() => acenar()} accessibilityRole="button" accessibilityLabel={t('heroiAcenar')} style={styles.palco}>
           <Svg width={220} height={44} viewBox="0 0 220 44" style={styles.morro}>
             <Ellipse cx={110} cy={26} rx={108} ry={18} fill={duo.verde} />
             <Ellipse cx={110} cy={22} rx={100} ry={14} fill={duo.verde} opacity={0.6} />
@@ -69,25 +71,27 @@ export default function ModoCrianca() {
           n={app.ofensiva}
           dias={app.semana}
           hojeIndice={hoje}
-          frase={app.licaoConcluidaHoje ? 'Hoje já foi! Até amanhã.' : 'Faça a lição de hoje para ganhar mais uma estrela.'}
+          frase={app.licaoConcluidaHoje ? t('hojeJaFoi') : t('facaLicao')}
         />
 
         <View style={{ flex: 1 }} />
 
         {app.licaoConcluidaHoje ? (
           <View style={styles.feito}>
-            <Text style={styles.feitoTitulo}>Lição de hoje feita!</Text>
-            <Text style={styles.hoje}>Volte amanhã, herói.</Text>
+            <Text style={styles.feitoTitulo}>{t('licaoFeita')}</Text>
+            <Text style={styles.hoje}>{t('volteAmanha')}</Text>
           </View>
         ) : (
           <>
             <BotaoPlay
+              rotulo={t('play')}
+              acessivel={t('playRotulo')}
               onPress={() => {
                 app.reiniciarLicao();
                 router.push('/licao');
               }}
             />
-            <Text style={styles.hoje}>{`Hoje: ${app.habitos.length} missões em casa e ${trilha.length} jogos`}</Text>
+            <Text style={styles.hoje}>{t('resumoHoje', { casa: app.habitos.length, jogos: trilha.length })}</Text>
           </>
         )}
       </SafeAreaView>

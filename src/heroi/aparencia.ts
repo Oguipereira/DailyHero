@@ -15,7 +15,6 @@ export type Pele = keyof typeof PELES;
 
 export const CABELOS = ['curto', 'cacheado', 'longo', 'rabo', 'espetado'] as const;
 export type Cabelo = (typeof CABELOS)[number];
-export const NOMES_CABELO: Record<Cabelo, string> = { curto: 'Curto', cacheado: 'Cacheado', longo: 'Longo', rabo: 'Rabo de cavalo', espetado: 'Espetado' };
 
 export const CORES_CABELO = {
   preto: duo.cabeloPreto,
@@ -65,6 +64,16 @@ export function aparenciaValida(a: Partial<Record<keyof Aparencia, unknown>> | n
 }
 
 /** Escurece uma cor "#RRGGBB" (0 a 1). Usado para as sombras chapadas do desenho. */
+/** Mistura a cor com branco (0 = igual, 1 = branco). Usado nos brilhos do cabelo e da roupa. */
+export function clarear(cor: string, quanto: number) {
+  const n = parseInt(cor.slice(1), 16);
+  const f = (c: number) => Math.max(0, Math.min(255, Math.round(c + (255 - c) * quanto)));
+  const r = f((n >> 16) & 255);
+  const g = f((n >> 8) & 255);
+  const b = f(n & 255);
+  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
+}
+
 export function escurecer(cor: string, quanto: number) {
   const n = parseInt(cor.slice(1), 16);
   const f = (c: number) => Math.max(0, Math.min(255, Math.round(c * (1 - quanto))));
