@@ -11,8 +11,6 @@ const ANIMACOES = {
   oi: { anim: require('../../assets/3d/oi.webp'), parado: require('../../assets/3d/oi_parado.webp'), tam: [274, 306] },
   /** Herói pulando com estrelas (fim da lição). */
   festa: { anim: require('../../assets/3d/festa.webp'), parado: require('../../assets/3d/festa_parado.webp'), tam: [305, 364] },
-  /** A casinha da lição com o herói acenando (boas-vindas). */
-  boas: { anim: require('../../assets/3d/boas.webp'), parado: require('../../assets/3d/boas_parado.webp'), tam: [469, 244] },
 } as const;
 
 export type Animacao3D = keyof typeof ANIMACOES;

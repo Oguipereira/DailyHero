@@ -62,6 +62,7 @@ export function TelaLicao({
   total,
   children,
   rolar = true,
+  cheia = false,
 }: {
   titulo: string;
   subtitulo?: string;
@@ -69,6 +70,8 @@ export function TelaLicao({
   total?: number;
   children: ReactNode;
   rolar?: boolean;
+  /** Tela de jogo: o conteúdo ocupa todo o espaço abaixo do topo, sem margem nem rolagem. */
+  cheia?: boolean;
 }) {
   const [pausada, setPausada] = useState(false);
   const [respirando, setRespirando] = useState(false);
@@ -117,9 +120,13 @@ export function TelaLicao({
         </View>
       ) : null}
 
-      <Corpo style={{ flex: 1 }} contentContainerStyle={rolar ? styles.corpo : undefined}>
-        {rolar ? children : <View style={[styles.corpo, { flex: 1 }]}>{children}</View>}
-      </Corpo>
+      {cheia ? (
+        <View style={{ flex: 1, marginTop: espaco.s, overflow: 'hidden' }}>{children}</View>
+      ) : (
+        <Corpo style={{ flex: 1 }} contentContainerStyle={rolar ? styles.corpo : undefined}>
+          {rolar ? children : <View style={[styles.corpo, { flex: 1 }]}>{children}</View>}
+        </Corpo>
+      )}
 
       {/* Preciso de pausa: respiração guiada sem sair da lição. Fecha e volta exatamente de onde parou. */}
       <Modal visible={respirando} animationType="fade" onRequestClose={() => setRespirando(false)}>

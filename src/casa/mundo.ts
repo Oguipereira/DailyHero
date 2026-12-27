@@ -3,11 +3,11 @@
  * onde dá para andar, caminho mais curto, conversão tela <-> quadradinho e quem fica na frente de quem.
  * Coordenadas: x = coluna, z = linha (de 0 a N-1). O centro do quadradinho (x, z) é (x + 0,5; z + 0,5).
  */
-import { BLOQUEIOS, CAMADAS, N, OBJETOS_ISO, OCUPADO, PASSO_MASCARA, PROJ, type ObjetoIso } from './casaIso';
+import { BLOQUEIOS, CAMADAS, CASA, N, OBJETOS_ISO, OCUPADO, PASSO_MASCARA, PROJ, type ObjetoIso } from './casaIso';
 
 export type Ponto = { x: number; z: number };
 export type Direcao = 'dir' | 'baixo' | 'esq' | 'cima'; // +x, +z, -x, -z
-export type Comodo = 'Quarto' | 'Banheiro' | 'Sala' | 'Cozinha';
+export type Comodo = 'Quarto' | 'Banheiro' | 'Sala' | 'Cozinha' | 'Quintal';
 
 export const dentro = (p: Ponto) => p.x >= 0 && p.z >= 0 && p.x < N && p.z < N;
 export const andavel = (p: Ponto) => dentro(p) && OCUPADO[p.z][p.x] === '0';
@@ -21,6 +21,7 @@ for (const [x1, z1, x2, z2] of BLOQUEIOS) {
 export const passa = (a: Ponto, b: Ponto) => !bloqueado.has(`${a.x},${a.z}|${b.x},${b.z}`);
 
 export function comodoDe(p: Ponto): Comodo {
+  if (p.x >= CASA || p.z >= CASA) return 'Quintal';
   if (p.z < 5) return p.x < 5 ? 'Quarto' : 'Banheiro';
   return p.x < 5 ? 'Sala' : 'Cozinha';
 }

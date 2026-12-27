@@ -1,0 +1,17 @@
+<!doctype html><html><body style="margin:0;background:#BFE6FF">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// Prévia rápida da casa inteira (não é usada no app): abra http://127.0.0.1:8091/www/previa.html com o srv3d.py rodando.
+import * as THREE from 'three';
+import { luzes, renderizador, cameraIso } from './heroi3d.js';
+import { montarCasa, criarHeroi, INICIO } from './casa3d.js';
+const p = new URLSearchParams(location.search);
+const PPU = +(p.get('ppu') || 48), L = +(p.get('l') || 1200), A = +(p.get('a') || 900);
+const r = renderizador(L, A, false);
+const cena = new THREE.Scene(); cena.background = new THREE.Color('#BFE6FF');
+luzes(cena, { alvo: new THREE.Vector3(5.5, 0, 5.5), area: 12, sombra: 4096 });
+montarCasa(cena);
+const h = criarHeroi(); h.pose('parado', 0); h.raiz.position.set(INICIO[0] + 0.5, 0.03, INICIO[1] + 0.5); h.raiz.rotation.y = 0.5; cena.add(h.raiz);
+r.render(cena, cameraIso(L, A, PPU, new THREE.Vector3(5.5, 0.4, 5.5)));
+window.pronto = 1;
+</script></body></html>

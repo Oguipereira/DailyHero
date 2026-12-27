@@ -8,13 +8,12 @@ def img(d): return Image.open(io.BytesIO(base64.b64decode(d.split(',')[1]))).con
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
-        pg = await b.new_page(viewport={'width': 1280, 'height': 860})
+        pg = await b.new_page(viewport={'width': 2700, 'height': 2000})
         erros=[]; pg.on('pageerror', lambda e: erros.append(str(e)))
         await pg.goto('http://127.0.0.1:8091/www/render_casa.html'); await pg.wait_for_function('window.pronto', timeout=120000)
         info = await pg.evaluate('window.info()')
         fundo = img(await pg.evaluate('window.renderFundo()'))
         camadas = [img(await pg.evaluate(f'window.renderCamada({i})')) for i in range(len(info['camadas']))]
-        objetos = {o['id']: img(await pg.evaluate(f'window.renderObjeto("{o["id"]}")')) for o in info['objetos']}
         await b.close()
     if erros: print(erros); sys.exit(1)
     # recorte geral: tudo que aparece
@@ -29,6 +28,7 @@ async def main():
     info['tamanho'] = [cx1 - cx0, cy1 - cy0]
     o = info['projecao']['origem']; info['projecao']['origem'] = [o[0] - cx0, o[1] - cy0]
     lista = []
+    objetos = {c['id']: im for c, im in zip(info['camadas'], camadas)}
     for c, im in zip(info['camadas'], camadas):
         bb = im.getbbox()
         im.crop(bb).save(f'{SAIDA}/camada_{c["id"]}.webp', quality=92, method=6)

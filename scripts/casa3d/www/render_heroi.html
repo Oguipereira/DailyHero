@@ -3,7 +3,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { criarHeroi, luzes, renderizador, cameraIso } from './heroi3d.js';
-const PPU = 80, L = 240, A = 240;
+const PPU = 100, L = 300, A = 300;
 const r = renderizador(L, A, true);
 const cena = new THREE.Scene();
 luzes(cena, { alvo: new THREE.Vector3(0, 0, 0), area: 2, sombra: 1024 });
@@ -13,8 +13,11 @@ const h = criarHeroi(); cena.add(h.raiz);
 const cam = cameraIso(L, A, PPU, new THREE.Vector3(0, 0.6, 0));
 // ordem das linhas: dir (+x), baixo (+z), esq (-x), cima (-z)
 const ROT = { dir: Math.PI / 2, baixo: 0, esq: -Math.PI / 2, cima: Math.PI };
-export const QUADROS = [['parado', 0], ...Array.from({ length: 8 }, (_, i) => ['andar', i / 8]), ...Array.from({ length: 6 }, (_, i) => ['comemorar', i / 6])];
-window.quadros = QUADROS.length;
+// 2 faixas por direção: A = parado (4) + andar (8); B = comemorar (6) + acenar (6)
+const seq = (t, n) => Array.from({ length: n }, (_, i) => [t, i / n]);
+export const FAIXAS = [[...seq('parado', 4), ...seq('andar', 8)], [...seq('comemorar', 6), ...seq('acenar', 6)]];
+const QUADROS = FAIXAS.flat();
+window.quadros = QUADROS.length; window.colunas = 12;
 window.render = (dir, i) => { h.raiz.rotation.y = ROT[dir]; h.pose(...QUADROS[i]); r.render(cena, cam); return r.domElement.toDataURL('image/png'); };
 window.ancora = () => { const v = new THREE.Vector3(0, 0, 0).project(cam); return [(v.x + 1) / 2 * L, (1 - v.y) / 2 * A]; };
 window.pronto = 1;

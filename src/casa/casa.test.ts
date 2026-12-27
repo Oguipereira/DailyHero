@@ -62,6 +62,16 @@ test('todo móvel dá para alcançar, e o caminho só anda para o vizinho, sem a
   assert.equal(passa({ x: 4, z: 2 }, { x: 5, z: 2 }), true);
 });
 
+test('quintal: dá para sair pela porta da sala e pela da cozinha, e não pela parede', () => {
+  const { CASA } = iso;
+  assert.equal(comodoDe({ x: 12, z: 12 }), 'Quintal');
+  assert.ok(caminho(INICIO, { x: 12, z: 12 }), 'o quintal precisa ser alcançável');
+  assert.equal(passa({ x: 2, z: CASA - 1 }, { x: 2, z: CASA }), true, 'porta da sala');
+  assert.equal(passa({ x: 3, z: CASA - 1 }, { x: 3, z: CASA }), false, 'parede da sala');
+  assert.equal(passa({ x: CASA - 1, z: 7 }, { x: CASA, z: 7 }), true, 'porta da cozinha');
+  assert.equal(passa({ x: CASA - 1, z: 3 }, { x: CASA, z: 3 }), false, 'parede do banheiro');
+});
+
 test('toque: tela -> chão volta para o mesmo ponto, e tocar no meio de um móvel acha o móvel', () => {
   for (const [x, z] of [[0.5, 0.5], [3.2, 7.7], [9.5, 9.5]]) {
     const [px, py] = paraTela(x, z);
@@ -94,9 +104,12 @@ test('profundidade: herói atrás da parede baixa fica escondido por ela; na fre
   assert.deepEqual([...CAMADAS.map((c) => c.ordem)].sort((a, b) => a - b), CAMADAS.map((_, i) => i));
 });
 
-test('folha do herói: 4 direções e faixas de quadros coerentes', () => {
+test('folha do herói: 4 direções e cada animação cabe na sua faixa de quadros', () => {
   assert.equal(HEROI_FOLHA.linhas.length, 4);
-  assert.ok(HEROI_FOLHA.andar[1] <= HEROI_FOLHA.colunas && HEROI_FOLHA.comemorar[1] <= HEROI_FOLHA.colunas);
+  for (const a of [HEROI_FOLHA.parado, HEROI_FOLHA.andar, HEROI_FOLHA.comemorar, HEROI_FOLHA.acenar]) {
+    assert.ok(a[0] === 0 || a[0] === 1, 'faixa 0 ou 1');
+    assert.ok(a[1] + a[2] <= HEROI_FOLHA.colunas, 'não passa do fim da faixa');
+  }
 });
 
 test('coreografias: 3 passos por tarefa, tudo dentro do palco e com objetos que existem', async () => {
