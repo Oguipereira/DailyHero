@@ -134,7 +134,7 @@ Valores em `FISICA` e no nível de cada jogo, em `src/jogos/regras.ts`:
   - todo objeto tem imagem 384×384 (e versão de outra cor, quando usada) e está registrado;
   - em centenas de sorteios, os geradores nunca repetem opção, sempre incluem a resposta certa e nunca entregam a ordem já resolvida;
   - a regra de subir e descer de nível;
-  - casa: toda tarefa tem lugar alcançável andando, no cômodo certo; todo caminho só passa por chão; toda tarefa tem 3 passos animados, dentro do palco.
+  - casa: toda tarefa tem móvel alcançável andando, no cômodo certo; o caminho nunca atravessa parede; o toque na tela acha o móvel certo; o herói fica atrás da parede baixa quando deve; toda tarefa tem 3 passos animados, dentro do palco.
 - `npx tsc --noEmit` antes de todo PR.
 - Tela **Vitrine** (Perfil → "Vitrine dos jogos"): mostra todos os desenhos, as animações das 9 tarefas de casa (animadas ou em tirinha) e abre qualquer jogo em qualquer nível, sem gravar nada e sem precisar fazer a lição. No fim, mostra o que teria sido medido e o que aconteceria com o nível.
 
@@ -146,25 +146,47 @@ Valores em `FISICA` e no nível de cada jogo, em `src/jogos/regras.ts`:
   3. Rode `npm test`: o teste avisa se faltar arquivo ou registro.
   4. Confira na Vitrine.
 - **Sons:** `assets/sons/*.wav`, mono, 22 kHz, menos de 0,5 s, pico baixo (cerca de −18 dB).
-- **Herói:** `scripts/desenhar_heroi.py` desenha o herói 16×20 (frente, costas, lado com 3 quadros cada, comemoração e o adulto sem capa) e gera o contorno sozinho. Os quadros vão para `src/casa/heroi.ts`.
-- **Casa:** `scripts/desenhar_casa.py` desenha a planta (`assets/casa/casa.png`, 4× maior e nítida) e a grade de onde dá para andar, que vai para `src/casa/mapa.ts`. Mudou um móvel de lugar? Rode o script, copie a grade e rode `npm test`.
+- **Herói em pixel art** (usado nas cenas das tarefas): `scripts/desenhar_heroi.py` desenha o herói 16×20 e o adulto sem capa. Os quadros vão para `src/casa/heroi.ts`.
+- **Casa, herói 3D e animações 3D:** ficam em `scripts/casa3d/`. Os modelos são feitos com three.js (`www/casa3d.js` e `www/heroi3d.js`) e "fotografados" num navegador sem tela. `python scripts/casa3d/gerar_tudo.py` gera:
+  - o fundo da casa, uma imagem por móvel e a grade de caminhada, mais `src/casa/casaIso.ts`;
+  - a folha de quadros do herói 3D;
+  - as animações `oi`, `festa`, `boas` e as estrelas, em `assets/3d/`.
+
+  Mudou um móvel de lugar? Edite `OBJETOS` em `casa3d.js`, rode o script e depois `npm test`.
+- **Por que 3D pré-renderizado:** fica com cara de 3D, mas no app são só imagens (WebP, cerca de 1 MB no total). Roda liso em celular simples, não gasta bateria com motor 3D e funciona igual no iPhone, no Android e na web.
 - **Vídeos das tarefas:** a animação com o herói e os objetos já é a versão do app. Se um dia entrar vídeo gravado, ele substitui o palco sem mudar a regra (assistir e depois pôr em ordem).
 
 ---
 
-## 10. A casa aberta (tarefas de casa)
+## 10. A casa isométrica (tarefas de casa)
 
-A casa é um **mundo aberto pequeno e calmo**: a criança anda pela casa com o herói, explora e vai até a tarefa de agora. Nada corre contra o tempo e explorar nunca conta como erro.
+A casa é uma **maquete isométrica**: renderizada em 3D, com cara de casinha de brinquedo vista de cima, na diagonal. A criança anda pela casa com o herói 3D, explora e vai até a tarefa de agora. Nada corre contra o tempo e explorar nunca conta como erro.
+
+### Planta
+- 10×10 quadradinhos em 4 cômodos:
+  - o quarto em cima (cama, armário, abajur, brinquedos);
+  - o banheiro à direita (chuveiro, pia com espelho, vaso);
+  - a sala à esquerda (sofá com o gato, caixa de brinquedos, estante de livros, planta, tapete com carrinho);
+  - a cozinha na frente (geladeira, pia e fogão, mesa, cachorro).
+- Paredes do fundo altas (com janelas e quadros). Paredes internas baixas, para enxergar todos os cômodos. Uma porta entre cada cômodo vizinho.
+- Cada tarefa acontece num móvel: armário (se arrumar), cama (arrumar o quarto), pia (dentes), vaso (higiene), chuveiro (banho), pia da cozinha (mãos), mesa (comer), caixa de brinquedos (brincar), sofá (falar com os pais).
 
 ### Como funciona
-- **Tocar para andar:** tocar no chão ou num objeto faz o herói andar até lá, pelo caminho mais curto, desviando de paredes e móveis (busca em largura, 4 direções, 6 quadradinhos por segundo). Tocar de novo no meio do caminho muda o rumo sem "teleporte": o herói termina o quadradinho em que está e vira.
-- **Agora:** a tarefa de agora tem o **anel dourado respirando**, o mesmo da dica dos jogos (mesmo significado em todo o app). Ao chegar nela, o herói comemora (braços para cima) e a tela da tarefa abre.
-- **Depois e feito:** as outras tarefas de hoje aparecem no lugar delas. Tocar numa de depois mostra "Escovar os dentes · depois"; numa já feita, "Já fez!". As feitas ganham um ✓ verde.
-- **Explorar:** 8 objetos (toalha, livro, carrinho, mochila, gato, copo, maçã, cachorro). Tocar faz o herói ir até lá e mostra e fala o nome. Isso treina vocabulário sem pressão.
-- **Dica do caminho:** 6 s parado sem ir à tarefa, aparecem pontinhos dourados do herói até ela, um depois do outro.
-- **Narração:** ao chegar na casa e a cada tarefa nova, fala "Agora: Escovar os dentes. Ande até a pia".
-- **Acessibilidade:** o botão **"Ir até lá"** faz o mesmo caminho sem precisar tocar no mapa (bom para leitor de tela e para quem tem dificuldade motora). O mapa tem descrição falada de onde o herói está e qual é a tarefa. A área de toque de cada objeto tem pelo menos 48 pontos.
-- **Reduzir movimento:** o herói aparece direto no destino, o anel não respira e os pontinhos ficam parados.
+- **Tocar para andar:** tocar no chão ou num móvel faz o herói andar até lá pelo caminho mais curto, sem atravessar paredes nem móveis (3,2 quadradinhos por segundo). Tocar de novo no meio do caminho muda o rumo sem "teleporte".
+- **Profundidade:** cada móvel e cada trecho de parede baixa é uma imagem separada. Quando o herói passa atrás de um deles, essa imagem fica por cima dele, como num jogo 3D.
+- **Agora:** a tarefa de agora tem o **anel dourado no chão** (mesmo significado da dica dos jogos) e um **balão dourado** com o desenho dela em cima do móvel. Ao chegar, o herói pula de alegria e a tarefa abre.
+- **Depois e feito:** a próxima tarefa aparece num balão pequeno ("depois"); as já feitas ganham um ✓ verde. As outras não aparecem, para a casa não ficar cheia de coisas.
+- **Explorar:** tocar em qualquer móvel (geladeira, planta, gato, cachorro, livros…) faz o herói ir até lá e o app mostra e fala o nome.
+- **Dica do caminho:** 6 s parado sem ir à tarefa, aparecem pontinhos dourados do herói até ela.
+- **Acessibilidade:** o botão **"Ir até lá"** faz o caminho sem tocar na casa. A casa tem descrição falada (onde o herói está e qual é a tarefa).
+- **Reduzir movimento:** o herói aparece direto no destino, sem caminhada; nada pulsa nem flutua.
+
+### Telas com animação 3D
+- **Início da criança:** o herói 3D acenando numa plataforma.
+- **Fim da lição:** o herói pulando com estrelas douradas.
+- **Boas-vindas:** a casinha da lição com o herói acenando do lado.
+- **Dias seguidos:** a semana em estrelas 3D: dourada = dia feito, clarinha = ainda não, anel dourado = hoje. No fim da lição, a estrela do dia "nasce" com um pulinho.
+- Com "reduzir movimento", cada animação vira uma imagem parada.
 
 ### A tarefa (assistir e pôr em ordem)
 - Cada tarefa tem **3 passos animados** com o herói e os objetos do app (`src/casa/coreografias.ts`). Cada passo tem **um gesto que sempre se repete igual**: a escova esfrega na boca, o copo inclina, a camiseta voa para a gaveta, a colher vai do prato à boca devagar, a água gira no vaso.
@@ -173,7 +195,9 @@ A casa é um **mundo aberto pequeno e calmo**: a criança anda pela casa com o h
 - **Reduzir movimento:** a animação vira uma **tirinha parada de 3 quadros** (como uma sequência visual de rotina), com o número e o nome de cada passo.
 
 ### Onde mexer
-- `src/casa/mapa.ts`: grade, lugar de cada tarefa e dos objetos, caminho.
-- `src/casa/CasaAberta.tsx`: toque, caminhada, anel, balões e dica.
+- `scripts/casa3d/www/casa3d.js`: a planta (móveis, portas, onde o herói para em cada tarefa).
+- `src/casa/mundo.ts`: caminho, toque na tela, quem fica na frente de quem (puro, com testes).
+- `src/casa/CasaIsometrica.tsx`: toque, caminhada, anel, balões e dica.
+- `src/components/Anim3D.tsx` e `src/components/Ofensiva.tsx`: animações 3D e dias seguidos.
 - `src/casa/coreografias.ts` e `src/casa/CenaTarefa.tsx`: os passos animados de cada tarefa.
 - Tempos (velocidade, dica de 6 s, duração do passo) ficam no topo de cada arquivo, com o porquê.

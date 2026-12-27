@@ -1,0 +1,48 @@
+<!doctype html><html><body style="margin:0">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { luzes, renderizador, cameraIso } from './heroi3d.js';
+import { montarCasa, grade, podeFicarNaFrente, OBJETOS, INICIO, N, PORTAS } from './casa3d.js';
+const PPU = 80, L = 1280, A = 860;
+const r = renderizador(L, A, true);
+const cena = new THREE.Scene();
+luzes(cena, { alvo: new THREE.Vector3(N / 2, 0, N / 2), area: 9, sombra: 4096 });
+const { fundo, camadas } = montarCasa(cena);
+const cam = cameraIso(L, A, PPU, new THREE.Vector3(N / 2, 0.7, N / 2));
+const g = grade();
+const ativas = camadas.filter((c) => podeFicarNaFrente(c.caixa, g.ocupado));
+const noFundo = camadas.filter((c) => !ativas.includes(c));
+
+function malhas(obj) { const out = []; obj.traverse((m) => { if (m.isMesh) out.push(m); }); return out; }
+const todas = malhas(cena);
+const original = new Map(todas.map((m) => [m, m.material]));
+function mostrarSo(lista) {
+  const vis = new Set(lista.flatMap(malhas));
+  for (const m of todas) {
+    if (vis.has(m)) { m.material = original.get(m); continue; }
+    const fantasma = original.get(m).clone(); fantasma.colorWrite = false; fantasma.depthWrite = false;
+    m.material = fantasma;
+  }
+}
+function png() { r.render(cena, cam); return r.domElement.toDataURL('image/png'); }
+function proj(x, y, z) { const v = new THREE.Vector3(x, y, z).project(cam); return [(v.x + 1) / 2 * L, (1 - v.y) / 2 * A]; }
+
+window.info = () => {
+  const o = proj(0, 0, 0), ex = proj(1, 0, 0), ey = proj(0, 1, 0), ez = proj(0, 0, 1);
+  return {
+    L, A, PPU, N, INICIO, PORTAS,
+    projecao: { origem: o, x: [ex[0] - o[0], ex[1] - o[1]], y: [ey[0] - o[0], ey[1] - o[1]], z: [ez[0] - o[0], ez[1] - o[1]] },
+    ocupado: g.ocupado.map((l) => l.map((v) => (v ? 1 : 0)).join('')),
+    bloqueios: g.bloqueios,
+    objetos: OBJETOS.map((o) => ({ id: o.id, nome: o.nome, tarefa: o.tarefa ?? null, chegada: o.chegada, pe: o.pe, sobre: o.sobre ?? null })),
+    camadas: ativas.map((c) => ({ id: c.id, caixa: c.caixa })),
+    noFundo: noFundo.map((c) => c.id),
+  };
+};
+window.renderFundo = () => { mostrarSo([fundo, ...noFundo.map((c) => c.grupo)]); return png(); };
+window.renderCamada = (i) => { mostrarSo([ativas[i].grupo]); return png(); };
+// objeto sozinho (para achar a área de toque de cada coisa, mesmo as que ficam no fundo)
+window.renderObjeto = (id) => { const c = camadas.find((x) => x.id === id); mostrarSo([c.grupo]); return png(); };
+window.pronto = 1;
+</script></body></html>

@@ -1,13 +1,12 @@
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Anim3D } from '@/components/Anim3D';
 import { BotaoPixel } from '@/components/licao';
-import { HeroiAnimado } from '@/casa/HeroiAnimado';
+import { CartaoOfensiva } from '@/components/Ofensiva';
 import { Pixel, rosto } from '@/components/Pixel';
-import { SemanaOfensiva } from '@/components/ui';
-import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
 import { useApp, useTrilhaDeHoje, type Sentimento } from '@/state/AppState';
 import { cores, espaco, fontes } from '@/theme/tokens';
 
@@ -21,22 +20,7 @@ const CARINHAS: { valor: Sentimento; rotulo: string; rosto: 'feliz' | 'calmo' | 
 export default function Fim() {
   const app = useApp();
   const trilha = useTrilhaDeHoje();
-  const reduzido = useMovimentoReduzido();
   const [sentimento, setSentimento] = useState<Sentimento | null>(null);
-  const pulo = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    if (reduzido) return;
-    const l = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulo, { toValue: 1, duration: 400, useNativeDriver: true }),
-        Animated.timing(pulo, { toValue: 0, duration: 400, useNativeDriver: true }),
-      ]),
-    );
-    l.start();
-    return () => l.stop();
-  }, [reduzido]);
-
   const hoje = new Date().getDay();
   const ofensivaNova = app.licaoConcluidaHoje ? app.ofensiva : app.ofensiva + 1;
 
@@ -48,9 +32,9 @@ export default function Fim() {
   return (
     <SafeAreaView style={styles.raiz}>
       <ScrollView contentContainerStyle={styles.corpo}>
-        <Animated.View style={{ alignSelf: 'center', transform: [{ translateY: pulo.interpolate({ inputRange: [0, 1], outputRange: [0, -10] }) }] }}>
-          <HeroiAnimado pose="acao" escala={7} />
-        </Animated.View>
+        <View style={{ alignSelf: 'center' }}>
+          <Anim3D qual="festa" largura={170} rotulo="O herói pulando de alegria" />
+        </View>
 
         <View style={{ alignItems: 'center', gap: 6 }}>
           <Text accessibilityRole="header" style={styles.titulo}>
@@ -59,15 +43,19 @@ export default function Fim() {
           <Text style={styles.sub}>{`Você fez as ${app.habitos.length} tarefas e os ${trilha.length} jogos.`}</Text>
         </View>
 
-        <View style={styles.ofensiva}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text style={styles.ofensivaTitulo}>{`${ofensivaNova} dias seguidos`}</Text>
+        <CartaoOfensiva
+          n={ofensivaNova}
+          dias={app.semana.map((f, i) => f || i === hoje)}
+          hojeIndice={-1}
+          novo={app.licaoConcluidaHoje ? -1 : hoje}
+          escuro
+          frase="Mais uma estrela na sua semana!"
+          extra={
             <View style={styles.mais1}>
               <Text style={styles.mais1Txt}>+1 hoje</Text>
             </View>
-          </View>
-          <SemanaOfensiva dias={app.semana.map((f, i) => f || i === hoje)} hojeIndice={-1} escuro />
-        </View>
+          }
+        />
 
         <View style={{ gap: 10 }}>
           <Text style={styles.pergunta}>Como você se sentiu hoje?</Text>
@@ -108,8 +96,6 @@ const styles = StyleSheet.create({
   corpo: { padding: espaco.xl, gap: espaco.l },
   titulo: { fontFamily: fontes.pixel, fontSize: 36, color: cores.ouroClaro },
   sub: { fontFamily: fontes.textoForte, fontSize: 16, color: cores.licaoTextoSuave, textAlign: 'center' },
-  ofensiva: { backgroundColor: cores.licaoSuperficie, borderWidth: 3, borderColor: cores.licaoBorda, borderRadius: 10, padding: 14, gap: 12 },
-  ofensivaTitulo: { fontFamily: fontes.pixel, fontSize: 22, color: '#FFFFFF' },
   mais1: { backgroundColor: cores.ouro, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4 },
   mais1Txt: { fontFamily: fontes.textoForte, fontSize: 13, color: '#2E1C00' },
   pergunta: { fontFamily: fontes.pixel, fontSize: 20, color: '#FFFFFF', textAlign: 'center' },
