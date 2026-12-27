@@ -1,0 +1,8 @@
+{
+  "name": "daily-hero-casa3d",
+  "private": true,
+  "description": "Modelos 3D da casa e do herói (three.js), renderizados em imagens para o app. Não faz parte do app.",
+  "dependencies": {
+    "three": "^0.188.0"
+  }
+}

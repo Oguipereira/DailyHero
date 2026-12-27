@@ -80,12 +80,22 @@ O status de cada módulo (bem / em evolução / precisa reforço) compara **a cr
 
 ## Casa aberta e animação das tarefas (26/12)
 
-- A casa virou um **mundo aberto pequeno**: a criança toca no chão ou num objeto e o herói anda até lá, desviando dos móveis. A tarefa de agora tem o anel dourado (o mesmo da dica dos jogos); chegando nela, a tarefa abre.
+- A casa virou um **mundo aberto pequeno**: a criança toca no chão ou num objeto e o herói anda até lá, desviando dos móveis. A tarefa de agora tem o anel dourado (o mesmo da dica dos jogos); chegando nela, a tarefa abre. (Em 27/12 a casa passou a ser isométrica; ver abaixo.)
 - **Explorar não conta como erro** e não entra no relatório: tocar em outros objetos mostra e fala o nome. As tarefas de depois dizem "depois"; as feitas, "Já fez!".
 - Depois de 6 s sem ir à tarefa, aparece o **caminho pontilhado** até ela. O botão "Ir até lá" faz o caminho sozinho.
 - A **planta da casa** foi definida: quarto e banheiro em cima, sala e cozinha embaixo, cada tarefa no móvel dela (pode mudar: o desenho e a grade saem do mesmo script).
 - As tarefas mostram **3 passos animados com o herói e os objetos do app**, sempre o mesmo gesto para cada passo. Com "reduzir movimento", viram uma tirinha parada de 3 quadros.
 - O **herói novo** (16×20, anda nas 4 direções) aparece também na tela inicial da criança e no fim da lição: é sempre o mesmo personagem.
+
+## Casa isométrica e telas em 3D (27/12)
+
+- A casa da lição virou uma **maquete isométrica** (vista na diagonal, parece 3D), no lugar da planta vista de cima. O jogo continua 2D por dentro: é uma imagem renderizada em 3D com o herói andando por cima.
+- O **herói ganhou uma versão 3D "de blocos"**, com as mesmas cores (cabelo castanho, camiseta azul com estrela, capa laranja). Ele anda nas 4 direções e pula de alegria ao chegar na tarefa.
+- O **3D é pré-renderizado**: o app mostra imagens e animações leves (WebP), sem motor 3D. Assim roda liso em qualquer celular e não gasta bateria.
+- Telas com animação 3D: **início da criança** (herói acenando), **fim da lição** (herói pulando com estrelas) e **boas-vindas** (a casinha com o herói). Os relatórios continuam como estão.
+- **Dias seguidos** em estrelas 3D, com "1 dia seguido" no singular e um convite quando ainda é zero.
+- Na casa, só aparecem o balão da tarefa de **agora**, o da **próxima** e o ✓ das feitas (antes apareciam todas e ficava confuso).
+- As cenas dos 3 passos de cada tarefa continuam com o herói em pixel art (próximo passo possível: refazer em 3D).
 
 ## Preciso de pausa (15/10)
 
@@ -101,3 +111,4 @@ O status de cada módulo (bem / em evolução / precisa reforço) compara **a cr
 - Mostrar ao profissional o nível atual de cada jogo (hoje fica só no app da criança e na nuvem).
 - Vídeo gravado das tarefas (hoje é a animação com o herói; se entrar vídeo, ele substitui o palco).
 - Mais objetos para explorar na casa.
+- Refazer as cenas dos passos das tarefas com o herói 3D.

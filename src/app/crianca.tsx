@@ -1,13 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useEffect, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HeroiAnimado } from '@/casa/HeroiAnimado';
+import { Anim3D } from '@/components/Anim3D';
 import { BotaoPlay } from '@/components/BotaoPlay';
-import { SemanaOfensiva } from '@/components/ui';
-import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
+import { CartaoOfensiva } from '@/components/Ofensiva';
 import { useApp, useTrilhaDeHoje } from '@/state/AppState';
 import { cores, espaco, fontes, TOQUE_MINIMO } from '@/theme/tokens';
 
@@ -18,22 +16,6 @@ import { cores, espaco, fontes, TOQUE_MINIMO } from '@/theme/tokens';
 export default function ModoCrianca() {
   const app = useApp();
   const trilha = useTrilhaDeHoje();
-  const reduzido = useMovimentoReduzido();
-  const pulo = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    if (reduzido) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulo, { toValue: 1, duration: 450, useNativeDriver: true }),
-        Animated.timing(pulo, { toValue: 0, duration: 450, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [reduzido]);
-
-  const translateY = pulo.interpolate({ inputRange: [0, 1], outputRange: [0, -8] });
   const hoje = new Date().getDay();
 
   return (
@@ -51,16 +33,16 @@ export default function ModoCrianca() {
       <Text style={styles.ola}>{`Oi, ${app.nomeCrianca}!`}</Text>
 
       <View style={styles.palco}>
-        <Animated.View style={{ transform: [{ translateY }] }}>
-          <HeroiAnimado pose="frente" escala={9} />
-        </Animated.View>
-        <View style={styles.sombra} />
+        <Anim3D qual="oi" largura={215} rotulo="O herói acenando para você" />
       </View>
 
-      <View style={styles.ofensiva}>
-        <Text style={styles.ofensivaTitulo}>{`${app.ofensiva} dias seguidos!`}</Text>
-        <SemanaOfensiva dias={app.semana} hojeIndice={hoje} escuro />
-      </View>
+      <CartaoOfensiva
+        n={app.ofensiva}
+        dias={app.semana}
+        hojeIndice={hoje}
+        escuro
+        frase={app.licaoConcluidaHoje ? 'Hoje já foi! Até amanhã.' : 'Faça a lição de hoje para ganhar mais uma estrela.'}
+      />
 
       <View style={{ flex: 1 }} />
 
@@ -96,17 +78,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ola: { fontFamily: fontes.pixel, fontSize: 34, color: '#FFFFFF', textAlign: 'center' },
-  palco: { alignItems: 'center', gap: 4, marginTop: espaco.s },
-  sombra: { width: 120, height: 10, backgroundColor: cores.licaoBorda },
-  ofensiva: {
-    backgroundColor: cores.licaoSuperficie,
-    borderWidth: 3,
-    borderColor: cores.licaoBorda,
-    borderRadius: 10,
-    padding: 14,
-    gap: 10,
-  },
-  ofensivaTitulo: { fontFamily: fontes.pixel, fontSize: 20, color: '#FFFFFF', textAlign: 'center' },
+  palco: { alignItems: 'center', marginTop: -espaco.s },
   hoje: { fontFamily: fontes.texto, fontSize: 15, color: cores.licaoTextoSuave, textAlign: 'center' },
   feito: { alignItems: 'center', gap: 6, paddingBottom: espaco.xl },
   feitoTitulo: { fontFamily: fontes.pixel, fontSize: 28, color: cores.ouroClaro },

@@ -1,0 +1,21 @@
+<!doctype html><html><body style="margin:0">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { criarHeroi, luzes, renderizador, cameraIso } from './heroi3d.js';
+const PPU = 80, L = 240, A = 240;
+const r = renderizador(L, A, true);
+const cena = new THREE.Scene();
+luzes(cena, { alvo: new THREE.Vector3(0, 0, 0), area: 2, sombra: 1024 });
+const chao = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({ opacity: 0.22 }));
+chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; cena.add(chao);
+const h = criarHeroi(); cena.add(h.raiz);
+const cam = cameraIso(L, A, PPU, new THREE.Vector3(0, 0.6, 0));
+// ordem das linhas: dir (+x), baixo (+z), esq (-x), cima (-z)
+const ROT = { dir: Math.PI / 2, baixo: 0, esq: -Math.PI / 2, cima: Math.PI };
+export const QUADROS = [['parado', 0], ...Array.from({ length: 8 }, (_, i) => ['andar', i / 8]), ...Array.from({ length: 6 }, (_, i) => ['comemorar', i / 6])];
+window.quadros = QUADROS.length;
+window.render = (dir, i) => { h.raiz.rotation.y = ROT[dir]; h.pose(...QUADROS[i]); r.render(cena, cam); return r.domElement.toDataURL('image/png'); };
+window.ancora = () => { const v = new THREE.Vector3(0, 0, 0).project(cam); return [(v.x + 1) / 2 * L, (1 - v.y) / 2 * A]; };
+window.pronto = 1;
+</script></body></html>

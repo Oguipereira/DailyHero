@@ -1,18 +1,19 @@
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Logo } from '@/components/Logo';
+import { Anim3D } from '@/components/Anim3D';
 import { Botao, Texto } from '@/components/ui';
 import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
 import { useApp } from '@/state/AppState';
 import { cores, fontes } from '@/theme/tokens';
 
-/** Mensagem de boas-vindas logo depois do cadastro, com o logo em cristal. */
+/** Mensagem de boas-vindas logo depois do cadastro, com a casinha 3D e o herói acenando. */
 export default function BoasVindas() {
   const { nomeCrianca } = useApp();
   const reduzido = useMovimentoReduzido();
+  const { width } = useWindowDimensions();
   const entra = useRef(new Animated.Value(reduzido ? 1 : 0)).current;
   const flutua = useRef(new Animated.Value(0)).current;
 
@@ -28,13 +29,13 @@ export default function BoasVindas() {
   }, [reduzido]);
 
   const scale = entra.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] });
-  const translateY = flutua.interpolate({ inputRange: [0, 1], outputRange: [0, -6] });
+  const translateY = flutua.interpolate({ inputRange: [0, 1], outputRange: [0, -4] });
 
   return (
     <SafeAreaView style={styles.raiz}>
       <View style={styles.centro}>
         <Animated.View style={{ opacity: entra, transform: [{ scale }, { translateY }] }}>
-          <Logo tamanho={220} variante="cristal" />
+          <Anim3D qual="boas" largura={Math.min(width - 40, 380)} rotulo="A casinha do Daily Hero com o herói acenando" />
         </Animated.View>
         <Animated.View style={{ opacity: entra, alignItems: 'center', gap: 12 }}>
           <Text style={styles.sobre}>CADASTRO CONCLUÍDO</Text>
