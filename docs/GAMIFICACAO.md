@@ -3,7 +3,7 @@
 Como os jogos funcionam, por que cada regra existe e onde mexer no código.
 Público: crianças autistas de 4 a 10 anos. A regra de ouro é **previsível, curto e sem punição**.
 
-Organizado pelas mesmas frentes de um estúdio de jogos: mecânicas, fases, interface, visual, áudio, física, desempenho, testes e assets.
+Organizado pelas mesmas frentes de um estúdio de jogos: mecânicas, fases, interface, visual, áudio, física, desempenho, testes e assets. A casa aberta (primeira parte da lição) tem a sua própria seção, a 10.
 
 ---
 
@@ -130,12 +130,13 @@ Valores em `FISICA` e no nível de cada jogo, em `src/jogos/regras.ts`:
 
 ## 8. Testes e validação
 
-- `npm test` roda os testes automáticos de `src/jogos/*.test.ts`:
+- `npm test` roda os testes automáticos de `src/jogos/*.test.ts` e `src/casa/*.test.ts`:
   - todo objeto tem imagem 384×384 (e versão de outra cor, quando usada) e está registrado;
   - em centenas de sorteios, os geradores nunca repetem opção, sempre incluem a resposta certa e nunca entregam a ordem já resolvida;
-  - a regra de subir e descer de nível.
+  - a regra de subir e descer de nível;
+  - casa: toda tarefa tem lugar alcançável andando, no cômodo certo; todo caminho só passa por chão; toda tarefa tem 3 passos animados, dentro do palco.
 - `npx tsc --noEmit` antes de todo PR.
-- Tela **Vitrine** (Perfil → "Vitrine dos jogos"): mostra todos os desenhos e abre qualquer jogo em qualquer nível, sem gravar nada e sem precisar fazer a lição. No fim, mostra o que teria sido medido e o que aconteceria com o nível.
+- Tela **Vitrine** (Perfil → "Vitrine dos jogos"): mostra todos os desenhos, as animações das 9 tarefas de casa (animadas ou em tirinha) e abre qualquer jogo em qualquer nível, sem gravar nada e sem precisar fazer a lição. No fim, mostra o que teria sido medido e o que aconteceria com o nível.
 
 ## 9. Sprites, imagens e áudio (pipeline de assets)
 
@@ -145,4 +146,34 @@ Valores em `FISICA` e no nível de cada jogo, em `src/jogos/regras.ts`:
   3. Rode `npm test`: o teste avisa se faltar arquivo ou registro.
   4. Confira na Vitrine.
 - **Sons:** `assets/sons/*.wav`, mono, 22 kHz, menos de 0,5 s, pico baixo (cerca de −18 dB).
-- **Vídeos das tarefas:** seguem provisórios (animação do herói). Os vídeos finais entram no lugar sem mudar a regra.
+- **Herói:** `scripts/desenhar_heroi.py` desenha o herói 16×20 (frente, costas, lado com 3 quadros cada, comemoração e o adulto sem capa) e gera o contorno sozinho. Os quadros vão para `src/casa/heroi.ts`.
+- **Casa:** `scripts/desenhar_casa.py` desenha a planta (`assets/casa/casa.png`, 4× maior e nítida) e a grade de onde dá para andar, que vai para `src/casa/mapa.ts`. Mudou um móvel de lugar? Rode o script, copie a grade e rode `npm test`.
+- **Vídeos das tarefas:** a animação com o herói e os objetos já é a versão do app. Se um dia entrar vídeo gravado, ele substitui o palco sem mudar a regra (assistir e depois pôr em ordem).
+
+---
+
+## 10. A casa aberta (tarefas de casa)
+
+A casa é um **mundo aberto pequeno e calmo**: a criança anda pela casa com o herói, explora e vai até a tarefa de agora. Nada corre contra o tempo e explorar nunca conta como erro.
+
+### Como funciona
+- **Tocar para andar:** tocar no chão ou num objeto faz o herói andar até lá, pelo caminho mais curto, desviando de paredes e móveis (busca em largura, 4 direções, 6 quadradinhos por segundo). Tocar de novo no meio do caminho muda o rumo sem "teleporte": o herói termina o quadradinho em que está e vira.
+- **Agora:** a tarefa de agora tem o **anel dourado respirando**, o mesmo da dica dos jogos (mesmo significado em todo o app). Ao chegar nela, o herói comemora (braços para cima) e a tela da tarefa abre.
+- **Depois e feito:** as outras tarefas de hoje aparecem no lugar delas. Tocar numa de depois mostra "Escovar os dentes · depois"; numa já feita, "Já fez!". As feitas ganham um ✓ verde.
+- **Explorar:** 8 objetos (toalha, livro, carrinho, mochila, gato, copo, maçã, cachorro). Tocar faz o herói ir até lá e mostra e fala o nome. Isso treina vocabulário sem pressão.
+- **Dica do caminho:** 6 s parado sem ir à tarefa, aparecem pontinhos dourados do herói até ela, um depois do outro.
+- **Narração:** ao chegar na casa e a cada tarefa nova, fala "Agora: Escovar os dentes. Ande até a pia".
+- **Acessibilidade:** o botão **"Ir até lá"** faz o mesmo caminho sem precisar tocar no mapa (bom para leitor de tela e para quem tem dificuldade motora). O mapa tem descrição falada de onde o herói está e qual é a tarefa. A área de toque de cada objeto tem pelo menos 48 pontos.
+- **Reduzir movimento:** o herói aparece direto no destino, o anel não respira e os pontinhos ficam parados.
+
+### A tarefa (assistir e pôr em ordem)
+- Cada tarefa tem **3 passos animados** com o herói e os objetos do app (`src/casa/coreografias.ts`). Cada passo tem **um gesto que sempre se repete igual**: a escova esfrega na boca, o copo inclina, a camiseta voa para a gaveta, a colher vai do prato à boca devagar, a água gira no vaso.
+- Cada passo dura 2,6 s (o gesto acontece e fica um pouco parado), com o número e o nome do passo.
+- Detalhes que ajudam a associar: no "Vestir" a camiseta verde vai para o corpo e o herói passa a usar a camiseta verde; no "Se comunicar" aparece um adulto (o mesmo desenho, maior e sem capa) e um coração entre os dois.
+- **Reduzir movimento:** a animação vira uma **tirinha parada de 3 quadros** (como uma sequência visual de rotina), com o número e o nome de cada passo.
+
+### Onde mexer
+- `src/casa/mapa.ts`: grade, lugar de cada tarefa e dos objetos, caminho.
+- `src/casa/CasaAberta.tsx`: toque, caminhada, anel, balões e dica.
+- `src/casa/coreografias.ts` e `src/casa/CenaTarefa.tsx`: os passos animados de cada tarefa.
+- Tempos (velocidade, dica de 6 s, duração do passo) ficam no topo de cada arquivo, com o porquê.

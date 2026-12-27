@@ -1,21 +1,23 @@
 import * as Speech from 'expo-speech';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
+import { CenaTarefa } from '@/casa/CenaTarefa';
 import { BotaoPixel, CaixaLicao, Surgir, TelaLicao } from '@/components/licao';
-import { Pixel, heroi } from '@/components/Pixel';
 import { HABITOS } from '@/data/catalogo';
 import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
 import { useApp } from '@/state/AppState';
 import { cores, fontes } from '@/theme/tokens';
 
-const QUADRO_MS = 1600;
+/** Tempo de cada passo da animação (o gesto acontece e fica um pouco parado, para dar tempo de associar). */
+const QUADRO_MS = 2600;
 
 /**
  * Tarefa de casa como estímulo (modelação por vídeo):
- * 1. a criança assiste os 3 passos da ação;
+ * 1. a criança assiste os 3 passos da ação, com o herói e os objetos fazendo cada gesto;
  * 2. depois põe os passos na ordem certa.
+ * Com "reduzir movimento", a animação vira uma tirinha parada de 3 quadros.
  */
 export default function Tarefa() {
   const app = useApp();
@@ -39,6 +41,9 @@ export default function Tarefa() {
   }, [habito.id, app.ajustes.narracao]);
   const reduzido = useMovimentoReduzido();
   const inicio = useRef(Date.now()).current;
+  const { width } = useWindowDimensions();
+  // Largura útil dentro da moldura da animação (margens da tela 20+20, borda 4+4 e respiro 12+12).
+  const palco = Math.min(width - 40, 520) - 32;
 
   const [quadro, setQuadro] = useState(0);
   const [colocados, setColocados] = useState<number[]>([]);
@@ -81,21 +86,38 @@ export default function Tarefa() {
   return (
     <TelaLicao titulo={habito.nome} subtitulo={`${habito.comodo} · tarefa ${numero} de ${app.habitos.length}`}>
       <Text style={styles.etapa}>1. ASSISTA</Text>
-      <View style={styles.tela} accessible accessibilityLabel={`Animação: ${habito.passos.join(', depois ')}`}>
-        <View style={styles.cena}>
-          <Pixel largura={12} altura={16} escala={7} rets={heroi()} />
-          <View style={styles.balao}>
-            <Text style={styles.balaoNum}>{quadro + 1}</Text>
+      {reduzido ? (
+        <View style={styles.tela} accessible accessibilityLabel={`Tirinha: ${habito.passos.map((p, i) => `${i + 1}, ${p}`).join('. ')}`}>
+          <View style={styles.tirinha}>
+            {[0, 1, 2].map((i) => (
+              <View key={i} style={styles.quadrinho}>
+                <View>
+                  <CenaTarefa habito={habito.id} comodo={habito.comodo} passo={i} largura={(palco - 16) / 3} estatico />
+                  <View style={[styles.balao, styles.balaoPequeno]}>
+                    <Text style={[styles.balaoNum, { fontSize: 13 }]}>{i + 1}</Text>
+                  </View>
+                </View>
+                <Text style={styles.legendaPequena}>{habito.passos[i]}</Text>
+              </View>
+            ))}
           </View>
         </View>
-        <Text style={styles.legenda}>{habito.passos[reduzido ? 1 : quadro]}</Text>
-        <View style={styles.pontos}>
-          {[0, 1, 2].map((i) => (
-            <View key={i} style={[styles.ponto, i === quadro && { backgroundColor: cores.licaoBorda }]} />
-          ))}
+      ) : (
+        <View style={styles.tela} accessible accessibilityLabel={`Animação: ${habito.passos.join(', depois ')}`}>
+          <View>
+            <CenaTarefa habito={habito.id} comodo={habito.comodo} passo={quadro} largura={palco} />
+            <View style={styles.balao}>
+              <Text style={styles.balaoNum}>{quadro + 1}</Text>
+            </View>
+          </View>
+          <Text style={styles.legenda}>{habito.passos[quadro]}</Text>
+          <View style={styles.pontos}>
+            {[0, 1, 2].map((i) => (
+              <View key={i} style={[styles.ponto, i === quadro && { backgroundColor: cores.licaoBorda }]} />
+            ))}
+          </View>
         </View>
-      </View>
-      <Text style={styles.provisorio}>[Animação provisória · no app entra o vídeo final da ação]</Text>
+      )}
 
       <Text style={styles.etapa}>2. AGORA VOCÊ: COLOQUE NA ORDEM</Text>
       <View style={styles.linha}>
@@ -150,13 +172,15 @@ export default function Tarefa() {
 const styles = StyleSheet.create({
   etapa: { fontFamily: fontes.textoForte, fontSize: 13, color: cores.ouroClaro, letterSpacing: 0.6 },
   tela: { backgroundColor: '#D6F1FB', borderWidth: 4, borderColor: cores.licaoBorda, borderRadius: 6, padding: 12, alignItems: 'center', gap: 8 },
-  cena: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  balao: { width: 34, height: 34, borderRadius: 4, backgroundColor: cores.ouro, borderWidth: 3, borderColor: cores.licaoBorda, alignItems: 'center', justifyContent: 'center' },
+  balao: { position: 'absolute', left: 6, top: 6, width: 34, height: 34, borderRadius: 4, backgroundColor: cores.ouro, borderWidth: 3, borderColor: cores.licaoBorda, alignItems: 'center', justifyContent: 'center' },
+  balaoPequeno: { left: 3, top: 3, width: 22, height: 22, borderWidth: 2 },
+  tirinha: { flexDirection: 'row', gap: 8 },
+  quadrinho: { flex: 1, alignItems: 'center', gap: 4 },
+  legendaPequena: { fontFamily: fontes.textoForte, fontSize: 12, color: cores.licaoBorda, textAlign: 'center' },
   balaoNum: { fontFamily: fontes.pixel, fontSize: 18, color: cores.licaoBorda },
   legenda: { fontFamily: fontes.pixel, fontSize: 20, color: cores.licaoBorda, textAlign: 'center' },
   pontos: { flexDirection: 'row', gap: 6 },
   ponto: { width: 10, height: 10, backgroundColor: '#9ED8EE' },
-  provisorio: { fontFamily: fontes.texto, fontSize: 12, color: '#8E89C9', textAlign: 'center' },
   linha: { flexDirection: 'row', gap: 8 },
   slot: { flex: 1, minHeight: 72, borderWidth: 3, borderStyle: 'dashed', borderColor: '#4A4590', borderRadius: 10, alignItems: 'center', justifyContent: 'center', padding: 4, gap: 2 },
   slotCheio: { backgroundColor: cores.ouro, borderStyle: 'solid', borderColor: cores.licaoBorda },

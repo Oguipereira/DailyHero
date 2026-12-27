@@ -78,6 +78,15 @@ O status de cada módulo (bem / em evolução / precisa reforço) compara **a cr
 - **Agora / Depois:** o topo do jogo mostra qual vem a seguir.
 - **Vitrine** na área dos adultos (Perfil): abre qualquer jogo em qualquer nível, sem gravar nada.
 
+## Casa aberta e animação das tarefas (26/12)
+
+- A casa virou um **mundo aberto pequeno**: a criança toca no chão ou num objeto e o herói anda até lá, desviando dos móveis. A tarefa de agora tem o anel dourado (o mesmo da dica dos jogos); chegando nela, a tarefa abre.
+- **Explorar não conta como erro** e não entra no relatório: tocar em outros objetos mostra e fala o nome. As tarefas de depois dizem "depois"; as feitas, "Já fez!".
+- Depois de 6 s sem ir à tarefa, aparece o **caminho pontilhado** até ela. O botão "Ir até lá" faz o caminho sozinho.
+- A **planta da casa** foi definida: quarto e banheiro em cima, sala e cozinha embaixo, cada tarefa no móvel dela (pode mudar: o desenho e a grade saem do mesmo script).
+- As tarefas mostram **3 passos animados com o herói e os objetos do app**, sempre o mesmo gesto para cada passo. Com "reduzir movimento", viram uma tirinha parada de 3 quadros.
+- O **herói novo** (16×20, anda nas 4 direções) aparece também na tela inicial da criança e no fim da lição: é sempre o mesmo personagem.
+
 ## Preciso de pausa (15/10)
 
 - A pausa fica **dentro da lição**: um botão "pausa" sempre visível no topo, ao lado do progresso.
@@ -87,8 +96,8 @@ O status de cada módulo (bem / em evolução / precisa reforço) compara **a cr
 
 ## Em aberto
 
-- Planta definitiva da casa.
 - Conferir ou não o número do conselho do profissional (hoje é só digitado).
 - Música de fundo na lição.
 - Mostrar ao profissional o nível atual de cada jogo (hoje fica só no app da criança e na nuvem).
-- Animações e vídeos finais das tarefas.
+- Vídeo gravado das tarefas (hoje é a animação com o herói; se entrar vídeo, ele substitui o palco).
+- Mais objetos para explorar na casa.
