@@ -6,7 +6,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { HABITOS, jogoPorId, type HabitoId, type JogoId } from '@/data/catalogo';
 import * as nuvem from '@/data/nuvem';
 import { PIN, SENHA_LOCAL } from '@/data/segredos';
-import { proximoNivel, type Nivel, type ResultadoJogo } from '@/jogos/regras';
+import { nivelValido, proximoNivel, type Nivel, type ResultadoJogo } from '@/jogos/regras';
 import type { ModuloId } from '@/theme/tokens';
 
 /**
@@ -57,6 +57,8 @@ export type Ajustes = {
   narracao: boolean;
   /** Segundos segurando o X para sair da lição. 0 = só sai ao terminar. */
   sairSeg: 0 | 3 | 5;
+  /** Sons suaves nos jogos (toque, acerto, fim). Desligado por padrão: som pode incomodar crianças com TEA. */
+  sons: boolean;
 };
 
 type Crianca = { idNuvem: string; nome: string; nascimento: string; grau: string | null };
@@ -72,6 +74,8 @@ type Salvo = {
   trilha: JogoId[];
   jogosPorDia: number;
   niveis: Partial<Record<JogoId, Nivel>>;
+  /** Sessões boas seguidas em cada jogo (2 seguidas sobem o nível; ver jogos/regras.ts). */
+  sequencias: Partial<Record<JogoId, number>>;
   registros: Registro[];
   licoes: Licao[];
   observacoes: Observacao[];
@@ -170,13 +174,14 @@ const inicial: Salvo = {
   trilha: ['emocoes', 'memoria', 'figuras'],
   jogosPorDia: 3,
   niveis: {},
+  sequencias: {},
   registros: [],
   licoes: [],
   observacoes: [],
   profissional: { status: 'nenhum', nome: '', email: '', codigo: '' },
   codigoGerado: '',
   temPin: false,
-  ajustes: { animacoes: true, narracao: true, sairSeg: 3 },
+  ajustes: { animacoes: true, narracao: true, sairSeg: 3, sons: false },
   criancaPendente: false,
 };
 
@@ -329,7 +334,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           const trocouConta = local.emailConta.toLowerCase() !== email.toLowerCase() || (c ? local.crianca.idNuvem !== c.id && local.crianca.idNuvem !== '' : false);
           if (trocouConta) await PIN.apagar();
           atualizar((s) => ({
-            ...(trocouConta ? { registros: [], licoes: [], observacoes: [], niveis: {}, codigoGerado: '', temPin: false, profissional: inicial.profissional } : {}),
+            ...(trocouConta ? { registros: [], licoes: [], observacoes: [], niveis: {}, sequencias: {}, codigoGerado: '', temPin: false, profissional: inicial.profissional } : {}),
             criancaPendente: false,
             logado: true,
             perfil: papel,
@@ -381,6 +386,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
               licoes: [],
               observacoes: [],
               niveis: {},
+              sequencias: {},
               temPin: false,
               logado: false,
               perfil: 'responsavel',
@@ -477,8 +483,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       },
 
       concluirJogo(jogo, r) {
-        const nivel = ref.current.niveis[jogo] ?? 1;
-        const novoNivel = proximoNivel(nivel, r);
+        const nivel = nivelValido(ref.current.niveis[jogo] ?? 1);
+        const { nivel: novoNivel, seguidas } = proximoNivel(nivel, r, ref.current.sequencias[jogo] ?? 0);
         const reg: Registro = {
           id: novoId(),
           dia: diaDe(new Date()),
@@ -494,7 +500,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           enviado: false,
         };
         const niveis = { ...ref.current.niveis, [jogo]: novoNivel };
-        atualizar((s) => ({ jogoAtual: s.jogoAtual + 1, registros: [...s.registros, reg], niveis }));
+        const sequencias = { ...ref.current.sequencias, [jogo]: seguidas };
+        atualizar((s) => ({ jogoAtual: s.jogoAtual + 1, registros: [...s.registros, reg], niveis, sequencias }));
         if (novoNivel !== nivel) void nuvem.atualizarCrianca(idNuvem(), { niveis });
       },
 

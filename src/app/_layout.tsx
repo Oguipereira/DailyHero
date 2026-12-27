@@ -5,6 +5,7 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AppStateProvider } from '@/state/AppState';
 
@@ -32,6 +33,8 @@ export default function RootLayout() {
   if (!fontesProntas) return null;
 
   return (
+    // GestureHandlerRootView: necessário para arrastar peças (quebra-cabeça).
+    <GestureHandlerRootView style={{ flex: 1 }}>
     <AppStateProvider>
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
@@ -43,5 +46,6 @@ export default function RootLayout() {
         <Stack.Screen name="(adulto)" options={{ gestureEnabled: false }} />
       </Stack>
     </AppStateProvider>
+    </GestureHandlerRootView>
   );
 }

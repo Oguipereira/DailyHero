@@ -13,15 +13,20 @@ Registro das decisões já tomadas. Quando algo mudar, atualize aqui e anote a d
 ## Lição diária (14/10)
 
 1. **Tasks obrigatórias (casa):** os hábitos escolhidos e ordenados pelos pais. Cada tarefa é um **estímulo dentro do jogo**, não a ação real: a criança assiste a uma animação ou vídeo curto da ação (modelação por vídeo) e depois faz uma interação simples, como pôr os passos em ordem.
-2. **Trilha de estímulos:** 3 jogos, um por módulo, 5 rodadas cada.
+2. **Trilha de estímulos:** os jogos que o profissional escolhe (3 por dia no padrão), com rodadas curtas.
 
-| Jogo | Módulo | Níveis |
-|---|---|---|
-| Emoções | Socioemocional | 2 opções com rostos marcados · 3 opções mais sutis · cena e emoção |
-| Memória | Cognitivo e memória | 4 · 6 · 8 cartas, com objetos da casa |
-| Montar figuras | Motor fino e coordenação | 2 · 4 · 6 peças |
+Desde 26/12 são 8 jogos, todos com 5 níveis. A escada completa de cada um está em `docs/GAMIFICACAO.md`.
 
-Linguagem e comunicação fica para a versão 2.
+| Jogo | Módulo |
+|---|---|
+| Emoções | Socioemocional |
+| Memória | Cognitivo e memória |
+| O que combina? (associação) | Cognitivo e memória |
+| Ache as diferenças | Cognitivo e memória |
+| Montar figuras | Motor fino e coordenação |
+| Quebra-cabeça (arrastar) | Motor fino e coordenação |
+| Nomear objetos | Linguagem e comunicação |
+| Organizar o dia | Hábitos e rotina |
 
 ## O que medir em cada atividade (14/10)
 
@@ -53,11 +58,25 @@ O status de cada módulo (bem / em evolução / precisa reforço) compara **a cr
 - Pedimos **só o necessário** no cadastro (o CPF saiu: não é usado para nada).
 - A família pode **apagar todos os dados** do celular no Perfil.
 
-## Nível dos jogos (14/10)
+## Nível dos jogos (14/10, revisto em 26/12)
 
-- Começa no nível 1. Sobe quando a criança acerta 80% ou mais de primeira e sem ajuda; desce quando acerta menos de 40%. Vai de 1 a 3.
-- Os relatórios usam **% de acertos de primeira** e comparam a criança só com ela mesma.
+- Vai de 1 a **5** (antes era de 1 a 3: degraus menores deixam a progressão mais suave).
+- Começa no nível 1.
+- **Sobe** depois de **2 sessões seguidas** com 80% ou mais das rodadas **independentes** (acertou de primeira e sem dica). Antes bastava uma sessão; com duas, a criança não sobe por sorte num dia bom.
+- **Desce na hora** quando acerta de primeira menos de 40%.
+- **Dica com atraso progressivo:** aparece sozinha depois de 4, 7, 10 e 15 segundos (níveis 1 a 4); no nível 5, só se pedir.
+- Os relatórios continuam usando **% de acertos de primeira** e comparam a criança só com ela mesma.
 - Alerta de reforço quando um módulo cai 15 pontos ou mais nos últimos 3 dias.
+
+## Animações, sons e desenhos dos jogos (26/12)
+
+- **Uma animação para cada significado, sempre igual:** acerto = cresce e volta com uma estrela; quase = inclina de leve; dica = anel dourado "respirando". Nada pisca nem treme. Com "reduzir movimento", só mudam as cores.
+- **Erro não pune:** sem vermelho, sem som de erro. "Quase!" e uma pista do que olhar.
+- **Sons suaves opcionais**, desligados por padrão (Perfil → "Sons suaves nos jogos"). Só três sons: toque, acerto e fim. Música de fundo segue em aberto.
+- A **narração** (voz) lê a instrução de cada jogo; um botão de alto-falante repete. No Nomear objetos, o app também fala o nome do que a criança tocou.
+- **Desenhos:** os 29 objetos em pixel art enviados pelo Guilherme (a escova foi redesenhada no mesmo estilo). Os mesmos objetos aparecem em todos os jogos.
+- **Agora / Depois:** o topo do jogo mostra qual vem a seguir.
+- **Vitrine** na área dos adultos (Perfil): abre qualquer jogo em qualquer nível, sem gravar nada.
 
 ## Preciso de pausa (15/10)
 
@@ -70,6 +89,6 @@ O status de cada módulo (bem / em evolução / precisa reforço) compara **a cr
 
 - Planta definitiva da casa.
 - Conferir ou não o número do conselho do profissional (hoje é só digitado).
-- Sons e música na lição.
-- Jogos marcados como "em breve" no catálogo.
+- Música de fundo na lição.
+- Mostrar ao profissional o nível atual de cada jogo (hoje fica só no app da criança e na nuvem).
 - Animações e vídeos finais das tarefas.

@@ -2,10 +2,8 @@ import { router } from 'expo-router';
 
 import { TelaLicao } from '@/components/licao';
 import { JOGOS } from '@/data/catalogo';
-import { Emocoes } from '@/jogos/Emocoes';
-import { Figuras } from '@/jogos/Figuras';
-import { Memoria } from '@/jogos/Memoria';
-import type { ResultadoJogo } from '@/jogos/regras';
+import { COMPONENTES_JOGO, SEM_ROLAGEM } from '@/jogos/registro';
+import { nivelValido, type ResultadoJogo } from '@/jogos/regras';
 import { useApp, useTrilhaDeHoje } from '@/state/AppState';
 
 /** Segunda parte da lição: a trilha de estímulos, um jogo depois do outro. */
@@ -14,39 +12,29 @@ export default function Jogo() {
   const trilha = useTrilhaDeHoje();
   const indice = app.jogoAtual;
   const id = trilha[indice];
+  const jogo = id ? JOGOS.find((j) => j.id === id) : undefined;
 
-  if (!id) {
-    // Trilha acabou (ou está vazia): vai para o fim da lição.
+  if (!id || !jogo) {
+    // Trilha acabou (ou está vazia, ou tem um jogo desconhecido): vai para o fim da lição.
     setTimeout(() => router.replace('/licao/fim'), 0);
     return null;
   }
 
-  const jogo = JOGOS.find((j) => j.id === id);
-  if (!jogo) {
-    setTimeout(() => router.replace('/licao/fim'), 0);
-    return null;
-  }
-  const nivel = app.niveis[id] ?? 1;
+  const Componente = COMPONENTES_JOGO[id];
+  const nivel = nivelValido(app.niveis[id] ?? 1);
+  const depois = JOGOS.find((j) => j.id === trilha[indice + 1]);
 
   function terminar(r: ResultadoJogo) {
     app.concluirJogo(id!, r);
     if (indice + 1 >= trilha.length) router.replace('/licao/fim');
   }
 
-  const titulo = jogo.nome.replace('Jogo das ', '').replace('Jogo da ', '');
-  const nome = titulo.charAt(0).toUpperCase() + titulo.slice(1);
+  // "Agora / Depois": saber o que vem a seguir deixa a troca de atividade mais tranquila.
+  const subtitulo = `Jogo ${indice + 1} de ${trilha.length} · ${depois ? `depois: ${depois.curto}` : 'último jogo'}`;
 
   return (
-    <TelaLicao titulo={nome} subtitulo={`Jogo ${indice + 1} de ${trilha.length}`} progresso={indice} total={trilha.length}>
-      {id === 'emocoes' ? (
-        <Emocoes key={indice} nivel={nivel} onFim={terminar} />
-      ) : id === 'memoria' ? (
-        <Memoria key={indice} nivel={nivel} onFim={terminar} />
-      ) : id === 'figuras' ? (
-        <Figuras key={indice} nivel={nivel} onFim={terminar} />
-      ) : (
-        <Figuras key={indice} nivel={nivel} onFim={terminar} />
-      )}
+    <TelaLicao titulo={jogo.curto} subtitulo={subtitulo} progresso={indice} total={trilha.length} rolar={!SEM_ROLAGEM.includes(id)}>
+      <Componente key={indice} nivel={nivel} onFim={terminar} />
     </TelaLicao>
   );
 }
