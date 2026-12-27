@@ -95,7 +95,8 @@ export default function Perfil() {
       <Cartao estilo={{ gap: 0 }}>
         <Titulo2>Acessibilidade e ajustes</Titulo2>
         <Ajuste titulo="Animações (inclui a abertura)" valor={app.ajustes.animacoes} onChange={(v) => app.mudarAjuste('animacoes', v)} />
-        <Ajuste titulo="Narração das tarefas (voz)" valor={app.ajustes.narracao} onChange={(v) => app.mudarAjuste('narracao', v)} />
+        <Ajuste titulo="Narração (voz) nas tarefas e jogos" valor={app.ajustes.narracao} onChange={(v) => app.mudarAjuste('narracao', v)} />
+        <Ajuste titulo="Sons suaves nos jogos" valor={app.ajustes.sons} onChange={(v) => app.mudarAjuste('sons', v)} />
         <View style={[styles.ajuste, { flexDirection: 'column', alignItems: 'stretch', gap: 8, paddingVertical: 10 }]}>
           <Text style={styles.ajusteTxt}>Sair da atividade</Text>
           <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -121,6 +122,7 @@ export default function Perfil() {
 
       <Cartao estilo={{ borderStyle: 'dashed', borderWidth: 2 }}>
         <Titulo2>Telas de teste (só no protótipo)</Titulo2>
+        <Botao variante="texto" titulo="Vitrine dos jogos (todos os níveis)" onPress={() => router.push('/vitrine')} />
         <Botao variante="texto" titulo="Ver a tela de erro" onPress={() => router.push('/erro')} />
         <Botao variante="texto" titulo="Ver o convite do profissional" onPress={() => router.push('/prof/convite')} />
         <Botao variante="texto" titulo="Ver a pausa" onPress={() => router.push('/pausa')} />

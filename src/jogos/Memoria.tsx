@@ -1,125 +1,142 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps } from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { BotaoPixel, CaixaLicao, Surgir } from '@/components/licao';
 import { cores, fontes } from '@/theme/tokens';
 
-import { REGRAS, embaralhar, type Nivel, type ResultadoJogo } from './regras';
+import { FUNDO_CATEGORIA, OBJETOS } from './dados';
+import { cartasMemoria } from './geradores';
+import { BotaoDica, CaixaAcerto, CaixaQuase, Instrucao, Reacao, Sprite, estiloResposta, useDica, usePlacar, useSons, type EstadoReacao } from './kit';
+import { REGRAS, type Nivel, type ResultadoJogo } from './regras';
 
-type Icone = ComponentProps<typeof Ionicons>['name'];
+/** Tempo com as duas cartas diferentes abertas antes de virarem de volta. */
+const VIRAR_DE_VOLTA_MS = 1000;
 
-/** Objetos da casa (ligam a Memória às tarefas da manhã). */
-const OBJETOS: { nome: string; icone: Icone; fundo: string; tinta: string }[] = [
-  { nome: 'escova', icone: 'brush', fundo: '#E1F4FC', tinta: '#0B5878' },
-  { nome: 'prato', icone: 'restaurant', fundo: '#FFF2D4', tinta: '#8A5000' },
-  { nome: 'cama', icone: 'bed', fundo: '#F1EAFE', tinta: '#5B2DB8' },
-  { nome: 'água', icone: 'water', fundo: '#DFF7EF', tinta: '#0D6650' },
-];
-
-/** Jogo da memória (cognitivo e memória): achar os pares de objetos da casa. */
+/**
+ * Jogo da memória (cognitivo e memória): achar os pares de objetos da casa.
+ * Nos níveis 1 e 3 todas as cartas ficam abertas alguns segundos antes (apoio para memorizar).
+ * Dica: depois de abrir uma carta, o par dela "respira" com o anel dourado.
+ */
 export function Memoria({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: ResultadoJogo) => void }) {
-  const nCartas = REGRAS.memoria.cartasPorNivel[nivel];
-  const cartas = useMemo(() => {
-    const pares = OBJETOS.slice(0, nCartas / 2);
-    return embaralhar([...pares, ...pares].map((o, i) => ({ ...o, id: i })));
-  }, []);
-  const inicio = useRef(Date.now()).current;
+  const cfg = REGRAS.memoria.niveis[nivel];
+  const cartas = useMemo(() => cartasMemoria(nivel), []);
+  const nPares = cartas.length / 2;
+  const placar = usePlacar();
+  const tocar = useSons();
 
+  const [previa, setPrevia] = useState(cfg.previaSeg > 0);
   const [abertas, setAbertas] = useState<number[]>([]);
   const [achadas, setAchadas] = useState<string[]>([]);
-  const [tentativas, setTentativas] = useState(0);
+  const [ultimoPar, setUltimoPar] = useState<string | null>(null);
   const [vistas, setVistas] = useState<Set<number>>(new Set());
-  const [errosQueEvitaria, setErrosQueEvitaria] = useState(0);
+  const [errou, setErrou] = useState(false);
+  const [vez, setVez] = useState(0);
 
-  const terminou = achadas.length === nCartas / 2;
+  const terminou = achadas.length === nPares;
+  const primeira = abertas.length === 1 ? cartas[abertas[0]] : null;
+  const parDaPrimeira = primeira ? cartas.findIndex((c, i) => c.id === primeira.id && i !== abertas[0]) : -1;
+  const { dica, pedir } = useDica(nivel, !previa && !terminou && abertas.length === 1, `${abertas[0]}-${achadas.length}`, placar.ajudou);
+
+  useEffect(() => {
+    if (!previa) return;
+    const t = setTimeout(() => setPrevia(false), cfg.previaSeg * 1000);
+    return () => clearTimeout(t);
+  }, [previa]);
 
   useEffect(() => {
     if (abertas.length !== 2) return;
     const [a, b] = abertas.map((i) => cartas[i]);
-    if (!a || !b) return setAbertas([]);
-    setTentativas((t) => t + 1);
-    if (a.nome === b.nome) {
-      setAchadas((x) => [...x, a.nome]);
+    if (a.id === b.id) {
+      placar.tentar(true);
+      placar.fecharRodada();
+      setAchadas((x) => [...x, a.id]);
+      setUltimoPar(a.id);
       setAbertas([]);
+      setErrou(false);
+      tocar(achadas.length + 1 === nPares ? 'fim' : 'acerto');
       return;
     }
-    // Erro "evitável": a carta par já tinha sido vista antes.
-    const parDeA = cartas.findIndex((c, i) => c.nome === a.nome && i !== abertas[0]);
-    if (vistas.has(parDeA)) setErrosQueEvitaria((n) => n + 1);
-    const t = setTimeout(() => setAbertas([]), 900);
+    // Só é erro "de verdade" se o par já tinha aparecido antes (dava para lembrar).
+    const parDeA = cartas.findIndex((c, i) => c.id === a.id && i !== abertas[0]);
+    const parDeB = cartas.findIndex((c, i) => c.id === b.id && i !== abertas[1]);
+    placar.tentar(!(vistas.has(parDeA) || vistas.has(parDeB)));
+    setErrou(true);
+    setVez((v) => v + 1);
+    const t = setTimeout(() => setAbertas([]), VIRAR_DE_VOLTA_MS);
     return () => clearTimeout(t);
   }, [abertas]);
 
   function virar(i: number) {
-    if (!cartas[i] || abertas.length === 2 || abertas.includes(i) || achadas.includes(cartas[i].nome)) return;
+    if (previa || abertas.length === 2 || abertas.includes(i) || achadas.includes(cartas[i].id)) return;
+    tocar('toque');
     setAbertas((a) => [...a, i]);
     setVistas((v) => new Set(v).add(i));
+    if (abertas.length === 0) setErrou(false);
   }
 
-  const colunas = nCartas <= 4 ? 2 : nCartas <= 6 ? 3 : 4;
+  const colunas = cartas.length <= 4 ? 2 : cartas.length <= 6 ? 3 : 4;
+  const tamSprite = colunas === 2 ? 72 : colunas === 3 ? 60 : 48;
+
+  const estadoDe = (i: number): EstadoReacao => {
+    const c = cartas[i];
+    if (c.id === ultimoPar) return 'acerto';
+    if (abertas.length === 2 && abertas.includes(i) && cartas[abertas[0]].id !== cartas[abertas[1]].id) return 'quase';
+    if (dica && i === parDaPrimeira) return 'dica';
+    return 'nada';
+  };
 
   return (
     <View style={{ gap: 14 }}>
-      <View style={styles.cabeca}>
-        <Text style={styles.pergunta}>Ache os pares!</Text>
-        <Text style={styles.sub}>{`${achadas.length} de ${nCartas / 2} pares`}</Text>
-      </View>
+      <Instrucao
+        texto={previa ? 'Olhe bem cada carta!' : 'Ache os pares!'}
+        fala={previa ? 'Olhe bem onde está cada carta.' : 'Agora ache os pares.'}
+        rodada={achadas.length}
+        total={nPares}
+      />
 
       <View style={styles.grade}>
         {cartas.map((c, i) => {
-          const visivel = abertas.includes(i) || achadas.includes(c.nome);
+          const visivel = previa || abertas.includes(i) || achadas.includes(c.id);
+          const estado = estadoDe(i);
+          const achada = achadas.includes(c.id);
           return (
-            <View key={c.id} style={{ width: `${100 / colunas}%`, padding: 5 }}>
-              <Pressable
-                onPress={() => virar(i)}
-                accessibilityRole="button"
-                accessibilityLabel={visivel ? c.nome : 'Carta virada'}
-                style={[styles.carta, visivel ? { backgroundColor: c.fundo } : styles.cartaVirada]}>
-                {visivel ? (
-                  <>
-                    <Ionicons name={c.icone} size={38} color={c.tinta} />
-                    <Text style={[styles.nome, { color: c.tinta }]}>{c.nome}</Text>
-                  </>
-                ) : (
-                  <Ionicons name="star" size={28} color={cores.ouroClaro} />
-                )}
-              </Pressable>
+            <View key={c.chave} style={{ width: `${100 / colunas}%`, padding: 5 }}>
+              <Reacao estado={estado} vez={vez}>
+                <Pressable
+                  onPress={() => virar(i)}
+                  disabled={previa}
+                  accessibilityRole="button"
+                  accessibilityLabel={visivel ? OBJETOS[c.id].nome : 'Carta virada'}
+                  style={[
+                    styles.carta,
+                    visivel ? { backgroundColor: FUNDO_CATEGORIA[OBJETOS[c.id].categoria] } : styles.cartaVirada,
+                    achada ? estiloResposta('acerto') : estiloResposta(estado),
+                  ]}>
+                  {visivel ? (
+                    <>
+                      <Sprite id={c.id} tam={tamSprite} />
+                      <Text style={styles.nome} numberOfLines={1}>
+                        {OBJETOS[c.id].nome}
+                      </Text>
+                    </>
+                  ) : (
+                    <Ionicons name="star" size={28} color={cores.ouroClaro} />
+                  )}
+                </Pressable>
+              </Reacao>
             </View>
           );
         })}
       </View>
 
-      {terminou ? (
-        <Surgir>
-          <CaixaLicao cor="#DFF7EF">
-            <Text style={styles.okTitulo}>Achou todos!</Text>
-            <BotaoPixel
-              titulo="Terminar jogo"
-              cor={cores.primaria}
-              tinta="#FFFFFF"
-              onPress={() =>
-                onFim({
-                  acertosDePrimeira: Math.max(0, nCartas / 2 - errosQueEvitaria),
-                  rodadas: nCartas / 2,
-                  tentativas,
-                  ajudas: 0,
-                  segundos: Math.round((Date.now() - inicio) / 1000),
-                })
-              }
-            />
-          </CaixaLicao>
-        </Surgir>
-      ) : null}
+      {!previa && !terminou && abertas.length === 1 ? <BotaoDica onPress={pedir} /> : null}
+      {errou && !terminou ? <CaixaQuase texto="Não é par. Tente lembrar onde estava a outra." /> : null}
+      {terminou ? <CaixaAcerto titulo="Achou todos!" botao="Terminar jogo" onPress={() => onFim(placar.resultado(nPares))} /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  cabeca: { alignItems: 'center', gap: 2 },
-  pergunta: { fontFamily: fontes.pixel, fontSize: 24, color: '#FFFFFF' },
-  sub: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.licaoTextoSuave },
   grade: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 },
   carta: {
     aspectRatio: 0.85,
@@ -129,9 +146,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 4,
+    padding: 4,
   },
   cartaVirada: { backgroundColor: cores.primaria },
-  nome: { fontFamily: fontes.pixel, fontSize: 15 },
-  okTitulo: { fontFamily: fontes.pixel, fontSize: 22, color: '#0D4F3E', textAlign: 'center' },
+  nome: { fontFamily: fontes.pixel, fontSize: 14, color: cores.texto },
 });
