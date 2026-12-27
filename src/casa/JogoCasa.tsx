@@ -23,6 +23,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { BotaoDuo } from '@/components/BotaoDuo';
 import { HABITOS, type HabitoId } from '@/data/catalogo';
+import type { Aparencia } from '@/heroi/aparencia';
 import { HeroiVetor, caminhoEstrela, type Acao } from '@/heroi/HeroiVetor';
 import { Objeto } from '@/heroi/objetos';
 import type { ObjetoId } from '@/heroi/objetosIds';
@@ -607,7 +608,7 @@ export function JogoCasa({
         </>
       ) : null}
 
-      {vp && abertura ? <CartaoAbertura habitos={habitos} reduzido={reduzido} aoComecar={terminarAbertura} /> : null}
+      {vp && abertura ? <CartaoAbertura habitos={habitos} reduzido={reduzido} aoComecar={terminarAbertura} aparencia={app.aparencia} /> : null}
     </View>
   );
 }
@@ -913,18 +914,21 @@ function SetaMissao({
   return (
     <Animated.View pointerEvents="none" style={[styles.seta, estilo]}>
       <Svg width={22} height={22} viewBox="0 0 22 22">
-        <Polygon points="6,3 19,11 6,19 9,11" fill={cores.licaoBorda} />
+        <Polygon points="6,3 19,11 6,19 9,11" fill={duo.branco} />
       </Svg>
     </Animated.View>
   );
 }
 
 /** Abertura do jogo: as missões de hoje aparecendo uma a uma (sequência visual da rotina). */
-function CartaoAbertura({ habitos, reduzido, aoComecar }: { habitos: HabitoId[]; reduzido: boolean; aoComecar: () => void }) {
+function CartaoAbertura({ habitos, reduzido, aoComecar, aparencia }: { habitos: HabitoId[]; reduzido: boolean; aoComecar: () => void; aparencia: Aparencia }) {
   return (
     <Animated.View entering={reduzido ? undefined : FadeInDown.springify().damping(14)} exiting={reduzido ? undefined : FadeOut.duration(250)} style={styles.abertura}>
       <Pressable style={StyleSheet.absoluteFill} onPress={aoComecar} accessibilityRole="button" accessibilityLabel="Começar as missões" />
       <View style={styles.aberturaCartao} pointerEvents="box-none">
+        <View style={styles.aberturaHeroi} pointerEvents="none">
+          <HeroiVetor aparencia={aparencia} tamanho={78} acao="acenar" />
+        </View>
         <Text style={styles.aberturaSobre}>DIA DE HERÓI</Text>
         <Text style={styles.aberturaTitulo}>{`${habitos.length} missões em casa`}</Text>
         <View style={styles.aberturaIcones}>
@@ -937,7 +941,7 @@ function CartaoAbertura({ habitos, reduzido, aoComecar }: { habitos: HabitoId[];
             );
           })}
         </View>
-        {reduzido ? <BotaoDuo titulo="Começar" onPress={aoComecar} /> : <Text style={styles.aberturaDica}>Toque para começar</Text>}
+        <BotaoDuo titulo="Começar" onPress={aoComecar} estilo={{ alignSelf: 'stretch' }} />
       </View>
     </Animated.View>
   );
@@ -954,10 +958,10 @@ const styles = StyleSheet.create({
   balaoBico: { width: 0, height: 0, borderLeftWidth: 8, borderRightWidth: 8, borderTopWidth: 9, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: cores.ouro },
   balaoPequeno: { position: 'absolute', width: 30, height: 30, borderRadius: 10, backgroundColor: arte.louca, borderWidth: 2, borderColor: arte.contorno, alignItems: 'center', justifyContent: 'center', opacity: 0.85 },
   balaoNome: { position: 'absolute', width: 140, paddingVertical: 6, paddingHorizontal: 8, backgroundColor: arte.louca, borderWidth: 3, borderColor: arte.contorno, borderRadius: 12, alignItems: 'center', zIndex: 400 },
-  balaoNomeTxt: { fontFamily: fontes.pixel, fontSize: 16, color: cores.texto, textAlign: 'center' },
+  balaoNomeTxt: { fontFamily: fontes.titulo, fontSize: 16, color: duo.tinta, textAlign: 'center' },
   visto: { position: 'absolute', width: 24, height: 24, borderRadius: 12, backgroundColor: arte.ok, borderWidth: 2, borderColor: arte.contorno, alignItems: 'center', justifyContent: 'center' },
   vistoTxt: { fontFamily: fontes.textoForte, fontSize: 13, lineHeight: 16, color: arte.louca },
-  zzz: { fontFamily: fontes.pixel, fontSize: 14, color: cores.primariaEscura },
+  zzz: { fontFamily: fontes.titulo, fontSize: 15, color: cores.primariaEscura },
   missoes: {
     position: 'absolute',
     top: 8,
@@ -966,14 +970,17 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 8,
     paddingVertical: 6,
-    borderRadius: 18,
-    backgroundColor: arte.vidroEscuro,
+    borderRadius: 20,
+    backgroundColor: duo.branco,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderColor: duo.cinza,
   },
-  missao: { width: 30, height: 30, borderRadius: 15, backgroundColor: arte.louca, alignItems: 'center', justifyContent: 'center' },
-  missaoAgora: { width: 36, height: 36, borderRadius: 18, borderWidth: 3, borderColor: cores.ouro },
-  missaoVisto: { position: 'absolute', right: -3, bottom: -3, width: 15, height: 15, borderRadius: 8, backgroundColor: arte.ok, alignItems: 'center', justifyContent: 'center' },
+  missao: { width: 30, height: 30, borderRadius: 15, backgroundColor: duo.azulClaro, alignItems: 'center', justifyContent: 'center' },
+  missaoAgora: { width: 36, height: 36, borderRadius: 18, borderWidth: 3, borderColor: duo.azul, backgroundColor: duo.azulClaro },
+  missaoVisto: { position: 'absolute', right: -3, bottom: -3, width: 15, height: 15, borderRadius: 8, backgroundColor: duo.verde, alignItems: 'center', justifyContent: 'center' },
   missaoVistoTxt: { fontFamily: fontes.textoForte, fontSize: 9, lineHeight: 11, color: arte.louca },
-  seta: { position: 'absolute', left: 0, top: 0, width: 44, height: 44, borderRadius: 22, backgroundColor: cores.ouro, borderWidth: 3, borderColor: cores.licaoBorda, alignItems: 'center', justifyContent: 'center' },
+  seta: { position: 'absolute', left: 0, top: 0, width: 44, height: 44, borderRadius: 22, backgroundColor: duo.azul, borderWidth: 3, borderColor: duo.branco, alignItems: 'center', justifyContent: 'center' },
   painel: {
     position: 'absolute',
     left: 12,
@@ -981,22 +988,44 @@ const styles = StyleSheet.create({
     bottom: 12,
     padding: 14,
     gap: 10,
-    borderRadius: 20,
-    backgroundColor: cores.licaoSuperficie,
-    borderWidth: 3,
-    borderColor: cores.licaoBorda,
+    borderRadius: 22,
+    backgroundColor: duo.branco,
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    borderColor: duo.cinza,
   },
   painelTopo: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  painelIcone: { width: 54, height: 54, borderRadius: 16, backgroundColor: arte.louca, borderWidth: 3, borderColor: cores.ouro, alignItems: 'center', justifyContent: 'center' },
-  painelSobre: { fontFamily: fontes.textoForte, fontSize: 11, letterSpacing: 0.8, color: cores.ouroClaro },
-  painelNome: { fontFamily: fontes.pixel, fontSize: 22, color: '#FFFFFF' },
-  painelDica: { fontFamily: fontes.texto, fontSize: 13, color: cores.licaoTextoSuave },
+  painelIcone: { width: 56, height: 56, borderRadius: 16, backgroundColor: duo.azulClaro, borderWidth: 2, borderBottomWidth: 4, borderColor: duo.azul, alignItems: 'center', justifyContent: 'center' },
+  painelSobre: { fontFamily: fontes.textoForte, fontSize: 11, letterSpacing: 0.8, color: duo.anilEscuro },
+  painelNome: { fontFamily: fontes.titulo, fontSize: 22, color: duo.tinta },
+  painelDica: { fontFamily: fontes.texto, fontSize: 13, color: duo.tintaSuave },
   abertura: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'flex-end', padding: 14 },
-  aberturaCartao: { borderRadius: 22, padding: 18, gap: 10, alignItems: 'center', backgroundColor: cores.licaoSuperficie, borderWidth: 3, borderColor: cores.ouro },
-  aberturaSobre: { fontFamily: fontes.textoForte, fontSize: 12, letterSpacing: 1, color: cores.ouroClaro },
-  aberturaTitulo: { fontFamily: fontes.pixel, fontSize: 26, color: '#FFFFFF', textAlign: 'center' },
+  aberturaCartao: {
+    borderRadius: 24,
+    padding: 18,
+    paddingTop: 64,
+    gap: 10,
+    alignItems: 'center',
+    backgroundColor: duo.branco,
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    borderColor: duo.cinza,
+  },
+  aberturaHeroi: { position: 'absolute', top: -62, alignSelf: 'center' },
+  aberturaSobre: { fontFamily: fontes.textoForte, fontSize: 12, letterSpacing: 1, color: duo.anilEscuro },
+  aberturaTitulo: { fontFamily: fontes.titulo, fontSize: 26, color: duo.tinta, textAlign: 'center' },
   aberturaIcones: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
-  aberturaIcone: { width: 44, height: 50, borderRadius: 14, backgroundColor: arte.louca, alignItems: 'center', justifyContent: 'center', paddingTop: 2 },
-  aberturaNum: { fontFamily: fontes.textoForte, fontSize: 10, color: cores.textoSuave },
-  aberturaDica: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.licaoTextoSuave },
+  aberturaIcone: {
+    width: 46,
+    height: 54,
+    borderRadius: 14,
+    backgroundColor: duo.azulClaro,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderColor: duo.aguaBorda,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 2,
+  },
+  aberturaNum: { fontFamily: fontes.textoForte, fontSize: 11, color: duo.tintaSuave },
 });

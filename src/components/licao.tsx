@@ -6,13 +6,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Respiracao } from '@/components/Respiracao';
 import { useApp } from '@/state/AppState';
-import { cores, espaco, fontes } from '@/theme/tokens';
+import { cores, duo, espaco, fontes } from '@/theme/tokens';
 
 /**
  * Botão X da lição: só sai se a pessoa segurar pelo tempo escolhido no Perfil (3 ou 5 s).
  * Um anel dourado vai enchendo enquanto segura. Soltou antes, volta a zero.
  */
-function SairSegurando({ onSair, segundos }: { onSair: () => void; segundos: number }) {
+function SairSegurando({ onSair, segundos, claro }: { onSair: () => void; segundos: number; claro?: boolean }) {
   const progresso = useRef(new Animated.Value(0)).current;
   const [segurando, setSegurando] = useState(false);
   const anim = useRef<Animated.CompositeAnimation | null>(null);
@@ -43,13 +43,13 @@ function SairSegurando({ onSair, segundos }: { onSair: () => void; segundos: num
         onPressOut={soltar}
         accessibilityRole="button"
         accessibilityLabel={`Segure ${segundos} segundos para sair da lição`}
-        style={styles.x}>
-        <Ionicons name="close" size={24} color={cores.licaoTextoSuave} />
-        <View style={styles.barraFundo}>
-          <Animated.View style={[styles.barra, { width: largura }]} />
+        style={[styles.x, claro && styles.xClaro]}>
+        <Ionicons name="close" size={claro ? 28 : 24} color={claro ? duo.cinzaEscuro : cores.licaoTextoSuave} />
+        <View style={[styles.barraFundo, claro && { backgroundColor: duo.cinza }]}>
+          <Animated.View style={[styles.barra, { width: largura }, claro && { backgroundColor: duo.laranja }]} />
         </View>
       </Pressable>
-      <Text style={styles.xDica}>{segurando ? 'segure...' : 'segure'}</Text>
+      <Text style={[styles.xDica, claro && styles.xDicaClaro]}>{segurando ? 'segure...' : 'segure'}</Text>
     </View>
   );
 }
@@ -63,6 +63,8 @@ export function TelaLicao({
   children,
   rolar = true,
   cheia = false,
+  claro = false,
+  rodape,
 }: {
   titulo: string;
   subtitulo?: string;
@@ -72,6 +74,10 @@ export function TelaLicao({
   rolar?: boolean;
   /** Tela de jogo: o conteúdo ocupa todo o espaço abaixo do topo, sem margem nem rolagem. */
   cheia?: boolean;
+  /** Visual novo (claro, como no Duolingo): fundo branco, barra de progresso verde arredondada. */
+  claro?: boolean;
+  /** Painel fixo embaixo (fora da rolagem), como o retorno de acerto do Duolingo. */
+  rodape?: ReactNode;
 }) {
   const [pausada, setPausada] = useState(false);
   const [respirando, setRespirando] = useState(false);
@@ -80,16 +86,16 @@ export function TelaLicao({
   const Corpo = rolar ? ScrollView : View;
 
   return (
-    <SafeAreaView style={styles.raiz}>
+    <SafeAreaView style={[styles.raiz, claro && { backgroundColor: duo.branco }]}>
       <View style={styles.topo}>
-        {sairSeg > 0 ? <SairSegurando segundos={sairSeg} onSair={() => setPausada(true)} /> : <View style={{ width: 44 }} />}
+        {sairSeg > 0 ? <SairSegurando claro={claro} segundos={sairSeg} onSair={() => setPausada(true)} /> : <View style={{ width: 44 }} />}
         <View style={{ flex: 1 }}>
-          <Text accessibilityRole="header" style={styles.titulo}>
+          <Text accessibilityRole="header" style={[styles.titulo, claro && styles.tituloClaro]}>
             {titulo}
           </Text>
-          {subtitulo ? <Text style={styles.subtitulo}>{subtitulo}</Text> : null}
+          {subtitulo ? <Text style={[styles.subtitulo, claro && styles.subtituloClaro]}>{subtitulo}</Text> : null}
         </View>
-        {total ? <Text style={styles.contador}>{`${progresso ?? 0}/${total}`}</Text> : null}
+        {total && !claro ? <Text style={styles.contador}>{`${progresso ?? 0}/${total}`}</Text> : null}
         <View style={{ alignItems: 'center', gap: 4 }}>
           <Pressable
             onPress={() => {
@@ -98,14 +104,15 @@ export function TelaLicao({
             }}
             accessibilityRole="button"
             accessibilityLabel="Preciso de pausa: respirar um pouco"
-            style={styles.pausa}>
-            <Ionicons name="pause" size={22} color={cores.licaoTextoSuave} />
+            style={[styles.pausa, claro && styles.pausaClaro]}>
+            <Ionicons name="pause" size={22} color={claro ? duo.azul : cores.licaoTextoSuave} />
           </Pressable>
-          <Text style={styles.xDica}>pausa</Text>
+          <Text style={[styles.xDica, claro && styles.xDicaClaro]}>pausa</Text>
         </View>
       </View>
 
-      {total ? (
+      {total && claro ? <BarraDuo feito={progresso ?? 0} total={total} /> : null}
+      {total && !claro ? (
         <View style={styles.blocos} accessible accessibilityLabel={`${progresso ?? 0} de ${total}`}>
           {Array.from({ length: total }).map((_, i) => (
             <View
@@ -127,6 +134,7 @@ export function TelaLicao({
           {rolar ? children : <View style={[styles.corpo, { flex: 1 }]}>{children}</View>}
         </Corpo>
       )}
+      {rodape}
 
       {/* Preciso de pausa: respiração guiada sem sair da lição. Fecha e volta exatamente de onde parou. */}
       <Modal visible={respirando} animationType="fade" onRequestClose={() => setRespirando(false)}>
@@ -165,6 +173,20 @@ export function TelaLicao({
         </View>
       </Modal>
     </SafeAreaView>
+  );
+}
+
+/** Barra de progresso do visual novo: trilho cinza arredondado, parte feita em verde com um brilho. */
+function BarraDuo({ feito, total }: { feito: number; total: number }) {
+  const fracao = Math.max(0, Math.min(1, feito / total));
+  return (
+    <View style={styles.trilho} accessible accessibilityRole="progressbar" accessibilityLabel={`${feito} de ${total} feitas`}>
+      {fracao > 0 ? (
+        <View style={[styles.trilhoFeito, { width: `${Math.max(fracao * 100, 8)}%` }]}>
+          <View style={styles.trilhoBrilho} />
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -235,6 +257,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
+  xClaro: { backgroundColor: 'transparent' },
+  xDicaClaro: { color: duo.tintaSuave },
+  tituloClaro: { fontFamily: fontes.titulo, fontSize: 22, color: duo.tinta },
+  subtituloClaro: { color: duo.tintaSuave },
+  pausaClaro: { borderColor: duo.cinza, borderBottomWidth: 4, backgroundColor: duo.branco },
+  trilho: { height: 16, borderRadius: 8, backgroundColor: duo.cinza, marginHorizontal: espaco.xl, marginTop: espaco.s, overflow: 'hidden' },
+  trilhoFeito: { height: 16, borderRadius: 8, backgroundColor: duo.verde, paddingHorizontal: 6, paddingTop: 3 },
+  trilhoBrilho: { height: 4, borderRadius: 2, backgroundColor: duo.branco, opacity: 0.35 },
   barraFundo: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 6, backgroundColor: '#3B3570' },
   barra: { height: 6, backgroundColor: cores.ouro },
   xDica: { fontFamily: fontes.texto, fontSize: 11, color: '#8E89C9' },

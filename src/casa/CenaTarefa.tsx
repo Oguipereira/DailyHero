@@ -32,7 +32,7 @@ export function CenaTarefa({ habito, passo, largura, estatico = false }: { habit
       {cena.moveis.map((m, i) => (
         <Peca key={`m${passo}-${i}`} ator={m} u={u} heroi={cena.heroi} estatico />
       ))}
-      {cena.adulto ? <AdultoNaCena cena={cena} u={u} /> : null}
+      {cena.adulto ? <AdultoNaCena cena={cena} u={u} estatico={estatico} /> : null}
       <HeroiNaCena key={`h${habito}${passo}`} h={cena.heroi} u={u} estatico={estatico} />
       {cena.atores.map((a, i) => (
         <Peca key={`a${habito}${passo}-${i}`} ator={a} u={u} heroi={cena.heroi} estatico={estatico} />
@@ -88,18 +88,19 @@ function HeroiNaCena({ h, u, estatico }: { h: HeroiCena; u: number; estatico: bo
         olhar={h.olhar}
         naMao={mao('maoD')}
         naMaoEsq={mao('maoE')}
+        congelado={estatico}
       />
     </Animated.View>
   );
 }
 
-function AdultoNaCena({ cena, u }: { cena: Cena; u: number }) {
+function AdultoNaCena({ cena, u, estatico }: { cena: Cena; u: number; estatico: boolean }) {
   const a = cena.adulto!;
   const ESC = 1.3; // o adulto é maior que a criança
   const larg = HEROI_L * ESC * u;
   return (
     <View pointerEvents="none" style={[styles.abs, { left: (a.x - (HEROI_L * ESC) / 2) * u, top: (CHAO_Y - 148 * ((HEROI_L * ESC) / 100)) * u }]}>
-      <HeroiVetor aparencia={APARENCIA_ADULTO} tamanho={larg} adulto acao={a.acao ?? 'parado'} pose={a.pose} rosto={a.rosto} espelhar={a.espelhar} olhar={a.espelhar ? 1 : 0} />
+      <HeroiVetor aparencia={APARENCIA_ADULTO} tamanho={larg} adulto acao={a.acao ?? 'parado'} pose={a.pose} rosto={a.rosto} espelhar={a.espelhar} olhar={a.espelhar ? 1 : 0} congelado={estatico} />
     </View>
   );
 }

@@ -19,7 +19,7 @@ export default function Casa() {
   const irParaJogos = useCallback(() => router.replace('/licao/jogo'), []);
 
   return (
-    <TelaLicao titulo="Missões da casa" subtitulo={habito ? `Agora: ${habito.comodo.toLowerCase()}` : 'Tudo feito!'} cheia>
+    <TelaLicao claro titulo="Missões da casa" subtitulo={habito ? `Agora: ${habito.comodo.toLowerCase()}` : 'Tudo feito!'} cheia>
       <JogoCasa habitos={app.habitos} atual={atual} aoChegarNaTarefa={abrirTarefa} aoTerminar={irParaJogos} />
     </TelaLicao>
   );

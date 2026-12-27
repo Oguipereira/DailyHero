@@ -5,8 +5,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Tela } from '@/components/Tela';
-import { Aviso, Cartao, Texto, Titulo2 } from '@/components/ui';
+import { Aviso, Botao, Cartao, Texto, Titulo2 } from '@/components/ui';
 import { CenaTarefa } from '@/casa/CenaTarefa';
+import { FolhaHeroi } from '@/heroi/FolhaHeroi';
 import { HABITOS, JOGOS, type HabitoId, type JogoId } from '@/data/catalogo';
 import { OBJETOS } from '@/jogos/dados';
 import { Sprite } from '@/jogos/kit';
@@ -19,15 +20,27 @@ import { cores, espaco, fontes, modulos } from '@/theme/tokens';
  * Vitrine dos jogos (área dos adultos): abre qualquer jogo em qualquer nível, sem gravar nada
  * no relatório nem mudar o nível da criança. Serve para a família e o profissional conhecerem
  * os jogos, e para testar o app. Também mostra as animações das tarefas de casa e todos os desenhos (sprites).
- * Atalhos diretos: /vitrine?jogo=memoria&nivel=3 · /vitrine?tarefa=dentes (&tirinha=1 para a versão parada)
+ * Atalhos diretos: /vitrine?jogo=memoria&nivel=3 · /vitrine?tarefa=dentes (&tirinha=1 para a versão parada) · /vitrine?heroi=1 (folha do herói)
  */
 export default function Vitrine() {
-  const params = useLocalSearchParams<{ jogo?: string; nivel?: string; tarefa?: string; tirinha?: string }>();
+  const params = useLocalSearchParams<{ jogo?: string; nivel?: string; tarefa?: string; tirinha?: string; heroi?: string }>();
   const inicial = JOGOS.find((j) => j.id === params.jogo)?.id ?? null;
   const [jogo, setJogo] = useState<JogoId | null>(inicial);
   const [nivel, setNivel] = useState<Nivel>(nivelValido(params.nivel ?? 1));
   const [partida, setPartida] = useState(0);
   const [resultado, setResultado] = useState<ResultadoJogo | null>(null);
+  const [folha, setFolha] = useState(params.heroi === '1');
+
+  if (folha) {
+    return (
+      <SafeAreaView style={{ flex: 1 }}>
+        <Pressable onPress={() => setFolha(false)} accessibilityRole="button" accessibilityLabel="Voltar para a vitrine" style={styles.voltar}>
+          <Ionicons name="chevron-back" size={24} color={cores.licaoTextoSuave} />
+        </Pressable>
+        <FolhaHeroi />
+      </SafeAreaView>
+    );
+  }
 
   if (jogo) {
     const info = JOGOS.find((j) => j.id === jogo)!;
@@ -89,6 +102,12 @@ export default function Vitrine() {
           ))}
         </View>
         <Texto suave tamanho={12}>1 = mais fácil, com dica rápida · 5 = mais difícil, dica só se pedir</Texto>
+      </Cartao>
+
+      <Cartao estilo={{ gap: 10 }}>
+        <Titulo2>Herói</Titulo2>
+        <Texto suave tamanho={12}>Vistas, expressões, ações e variações do personagem.</Texto>
+        <Botao titulo="Ver a folha do herói" icone="happy-outline" variante="secundario" onPress={() => setFolha(true)} />
       </Cartao>
 
       <VitrineTarefas inicial={HABITOS.find((h) => h.id === params.tarefa)?.id ?? 'dentes'} tirinhaInicial={params.tirinha === '1'} />
