@@ -92,10 +92,19 @@ O status de cada módulo (bem / em evolução / precisa reforço) compara **a cr
 - A casa da lição virou uma **maquete isométrica** (vista na diagonal, parece 3D), no lugar da planta vista de cima. O jogo continua 2D por dentro: é uma imagem renderizada em 3D com o herói andando por cima.
 - O **herói ganhou uma versão 3D "de blocos"**, com as mesmas cores (cabelo castanho, camiseta azul com estrela, capa laranja). Ele anda nas 4 direções e pula de alegria ao chegar na tarefa.
 - O **3D é pré-renderizado**: o app mostra imagens e animações leves (WebP), sem motor 3D. Assim roda liso em qualquer celular e não gasta bateria.
-- Telas com animação 3D: **início da criança** (herói acenando), **fim da lição** (herói pulando com estrelas) e **boas-vindas** (a casinha com o herói). Os relatórios continuam como estão.
+- Telas com animação 3D: **início da criança** (herói acenando) e **fim da lição** (herói pulando com estrelas). Os relatórios continuam como estão. (As boas-vindas tiveram a casinha 3D por um dia; em 27/12 voltaram a ter o logo, agora animado.)
 - **Dias seguidos** em estrelas 3D, com "1 dia seguido" no singular e um convite quando ainda é zero.
 - Na casa, só aparecem o balão da tarefa de **agora**, o da **próxima** e o ✓ das feitas (antes apareciam todas e ficava confuso).
 - As cenas dos 3 passos de cada tarefa continuam com o herói em pixel art (próximo passo possível: refazer em 3D).
+
+## Casa como jogo, abertura do jogo e logo animado (27/12)
+
+- A casa deixou de ser "uma imagem com um cartão embaixo" e virou **tela de jogo**: ilha flutuante com quintal, céu com nuvens, câmera que segue o herói de perto, arrastar para olhar em volta e painel de missão no estilo de jogo.
+- As tarefas de casa são chamadas de **missões** na tela da criança. O topo mostra a fileira das missões do dia.
+- **Abertura do jogo** no começo da lição: a ilha inteira e as missões do dia aparecendo uma a uma, depois a câmera chega no herói. É aqui que entra o "3D da iniciação": é a casa 3D sendo apresentada, não uma tela do aplicativo.
+- **Boas-vindas** (primeira tela depois do cadastro): volta o **logo do Daily Hero**, agora com animação (as peças se encaixam, a estrela cai e brilha). Nada de maquete nessa tela.
+- O herói ganhou mais vida: respira parado, levanta poeirinha ao andar, acena na abertura, pula com estrelas ao chegar na missão.
+- Tudo continua respeitando "reduzir movimento" e sem sons ou efeitos bruscos.
 
 ## Preciso de pausa (15/10)
 

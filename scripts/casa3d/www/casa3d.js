@@ -4,10 +4,12 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { caixa, mat, criarHeroi, estrela } from './heroi3d.js';
 
-export const N = 10;
+export const N = 13; // grade toda: casa (0 a 9) + quintal na frente e do lado (10 a 12)
+export const CASA = 10;
 export const PAREDE_ALTA = 1.9;
 export const PAREDE_BAIXA = 0.42;
-export const PORTAS = { x5: [2, 7], z5: [2, 7] }; // vão na parede x=5 nas linhas gy 2 e 7; na z=5 nas colunas gx 2 e 7
+// vãos (portas): parede x=5 nas linhas 2 e 7; z=5 nas colunas 2 e 7; frente x=10 na linha 7 (cozinha -> quintal); z=10 na coluna 2 (sala -> quintal)
+export const PORTAS = { x5: [2, 7], z5: [2, 7], x10: [7], z10: [2] };
 
 const CORES = {
   madeira: '#C98A4B', madeiraEsc: '#9A6232', madeiraClara: '#E3B27A', branco: '#FAFAFF', louca: '#F4F6FF', metal: '#B8BDD6',
@@ -23,6 +25,7 @@ const PISOS = {
 const PAREDES = { quarto: '#CDBDF6', banheiro: '#CFEFF9', sala: '#F6D9B0', cozinha: '#FFE9B8' };
 
 function comodoDe(gx, gy) {
+  if (gx >= CASA || gy >= CASA) return 'quintal';
   if (gy < 5) return gx < 5 ? 'quarto' : 'banheiro';
   return gx < 5 ? 'sala' : 'cozinha';
 }
@@ -244,6 +247,120 @@ function cachorro() {
   return g;
 }
 
+
+function casinhaCachorro() {
+  const g = new THREE.Group(); // casinha vermelha com o cachorro deitado na porta
+  g.add(em(B(0.8, 0.5, 0.75, '#FF8A6B', 0.04), 0.5, 0.27, 0.45));
+  const telhado = new THREE.Mesh(new THREE.CylinderGeometry(0.0, 0.62, 0.42, 4, 1), mat('#C2524A'));
+  telhado.rotation.y = Math.PI / 4;
+  telhado.position.set(0.5, 0.72, 0.45);
+  telhado.castShadow = true;
+  g.add(telhado);
+  g.add(em(B(0.34, 0.34, 0.03, '#5A2E2A', 0.1), 0.5, 0.22, 0.83));
+  const W = '#FFF7EC';
+  const M = '#B07848';
+  const cao = new THREE.Group();
+  cao.add(em(B(0.36, 0.18, 0.24, W, 0.08), 0, 0.12, 0));
+  cao.add(em(B(0.22, 0.2, 0.22, W, 0.07), 0.0, 0.2, 0.2));
+  cao.add(em(B(0.1, 0.07, 0.1, W, 0.03), 0.0, 0.16, 0.33));
+  cao.add(em(B(0.035, 0.03, 0.03, CORES.contorno, 0.01), 0.0, 0.19, 0.38));
+  [-1, 1].forEach((sx) => cao.add(em(B(0.06, 0.13, 0.06, M, 0.02), sx * 0.12, 0.22, 0.17)));
+  cao.add(em(B(0.14, 0.1, 0.18, M, 0.04), -0.06, 0.21, -0.04));
+  [-0.035, 0.035].forEach((x) => cao.add(em(B(0.02, 0.012, 0.012, CORES.contorno, 0.004), x, 0.24, 0.31)));
+  cao.position.set(0.25, 0, 1.15);
+  cao.rotation.y = 0.5;
+  g.add(cao);
+  return g;
+}
+function balanco() {
+  const g = new THREE.Group(); // estrutura de madeira com balanço (2 quadradinhos em z)
+  const M = CORES.madeira;
+  [[0.15, 0.1], [0.85, 0.1], [0.15, 1.9], [0.85, 1.9]].forEach(([x, z]) => {
+    const p = B(0.08, 1.4, 0.08, M, 0.02);
+    p.position.set(x, 0.68, z);
+    p.rotation.x = z < 1 ? 0.18 : -0.18;
+    g.add(p);
+  });
+  g.add(em(B(0.08, 0.08, 1.95, M, 0.02), 0.5, 1.35, 1.0));
+  [0.15, 0.85].forEach((x) => g.add(em(B(0.06, 0.06, 1.95, M, 0.02), x, 1.32, 1.0)));
+  [0.75, 1.25].forEach((z) => g.add(em(B(0.015, 0.9, 0.015, '#C9C9DE', 0.005), 0.5, 0.88, z)));
+  g.add(em(B(0.3, 0.05, 0.6, '#FF6B5A', 0.02), 0.5, 0.42, 1.0));
+  return g;
+}
+function canteiro() {
+  const g = new THREE.Group(); // canteiro de flores (2 quadradinhos em z)
+  g.add(em(B(0.8, 0.2, 1.8, '#C98A4B', 0.04), 0.5, 0.1, 1.0));
+  g.add(em(B(0.7, 0.05, 1.7, '#7A4E2D', 0.02), 0.5, 0.2, 1.0));
+  const cores = ['#FF6FA8', '#FFD83D', '#A78BFA', '#FF8A6B', '#5CC8F2'];
+  for (let i = 0; i < 9; i++) {
+    const x = 0.28 + (i % 3) * 0.22;
+    const z = 0.3 + Math.floor(i / 3) * 0.6 + (i % 2) * 0.1;
+    g.add(em(B(0.025, 0.22, 0.025, CORES.verdeEsc, 0.008), x, 0.32, z));
+    g.add(em(esfera(0.075, cores[i % cores.length], 10), x, 0.45, z));
+    g.add(em(esfera(0.03, '#FFF4C2', 8), x, 0.48, z + 0.05));
+  }
+  return g;
+}
+function arbusto() {
+  const g = new THREE.Group();
+  [[0.5, 0.3, 0.5, 0.32], [0.3, 0.25, 0.65, 0.24], [0.7, 0.24, 0.35, 0.23], [0.55, 0.5, 0.45, 0.2]].forEach(([x, y, z, r], i) =>
+    g.add(em(esfera(r, i % 2 ? CORES.verdeEsc : '#3CCB9C', 12), x, y, z)),
+  );
+  return g;
+}
+function caixaCorreio() {
+  const g = new THREE.Group();
+  g.add(em(B(0.08, 0.7, 0.08, CORES.madeiraEsc, 0.02), 0.5, 0.35, 0.5));
+  g.add(em(B(0.3, 0.24, 0.44, '#4B4FE0', 0.08), 0.5, 0.8, 0.5));
+  g.add(em(B(0.03, 0.18, 0.05, '#FF6B5A', 0.01), 0.67, 0.92, 0.42));
+  g.add(em(B(0.03, 0.06, 0.12, '#FF6B5A', 0.01), 0.67, 1.01, 0.36));
+  return g;
+}
+function caixaAreia() {
+  const g = new THREE.Group(); // 2x2
+  g.add(em(B(1.8, 0.22, 1.8, CORES.madeiraClara, 0.05), 1.0, 0.11, 1.0));
+  g.add(em(B(1.6, 0.06, 1.6, '#F6DFA0', 0.04), 1.0, 0.2, 1.0));
+  g.add(em(cil(0.14, 0.11, 0.2, '#5CC8F2'), 0.6, 0.32, 0.7));
+  g.add(em(B(0.2, 0.03, 0.08, '#FF6B5A', 0.01), 1.3, 0.25, 1.3));
+  const castelo = B(0.3, 0.22, 0.3, '#EBCB7C', 0.03);
+  g.add(em(castelo, 1.3, 0.34, 0.7));
+  [[1.18, 0.58], [1.42, 0.58], [1.18, 0.82], [1.42, 0.82]].forEach(([x, z]) => g.add(em(B(0.07, 0.08, 0.07, '#EBCB7C', 0.01), x, 0.49, z)));
+  return g;
+}
+function bolaGrama() {
+  const g = new THREE.Group();
+  const b = esfera(0.18, '#FF6B5A', 20);
+  g.add(em(b, 0, 0.18, 0));
+  g.add(em(B(0.37, 0.07, 0.37, '#FFFFFF', 0.035), 0, 0.18, 0));
+  return g;
+}
+function arvore(alt = 1.0) {
+  const g = new THREE.Group();
+  g.add(em(cil(0.12, 0.16, 1.0 * alt, '#9A6232', 10), 0, 0.5 * alt, 0));
+  [[0, 1.25, 0, 0.62], [0.32, 1.05, 0.15, 0.45], [-0.3, 1.1, -0.1, 0.48], [0.05, 1.6, 0.05, 0.42]].forEach(([x, y, z, r], i) =>
+    g.add(em(esfera(r, i % 2 ? '#25A87E' : '#38C796', 14), x, y * alt, z)),
+  );
+  return g;
+}
+function cercaTrecho(eixo, de, ate) {
+  const g = new THREE.Group(); // cerquinha branca na borda do quintal
+  const len = ate - de;
+  const n = Math.round(len * 3);
+  for (let i = 0; i <= n; i++) {
+    const t = de + (i / n) * len;
+    const r = B(0.08, 0.42, 0.06, '#FFFFFF', 0.025);
+    if (eixo === 'x') r.position.set(N + 0.05, 0.19, t);
+    else r.position.set(t, 0.19, N + 0.05);
+    g.add(r);
+  }
+  [0.12, 0.3].forEach((y) => {
+    const t = eixo === 'x' ? B(0.04, 0.05, len, '#F1EEFF', 0.015) : B(len, 0.05, 0.04, '#F1EEFF', 0.015);
+    t.position.set(eixo === 'x' ? N + 0.03 : de + len / 2, y, eixo === 'x' ? de + len / 2 : N + 0.03);
+    g.add(t);
+  });
+  return g;
+}
+
 // ---------------------------------------------------------------- planta da casa
 /**
  * Objetos da casa. `pe`: [gx0, gy0, gx1, gy1] (inclusive) = quadradinhos ocupados (o herói não pisa).
@@ -267,8 +384,21 @@ export const OBJETOS = [
   { id: 'geladeira', criar: geladeira, em: [5, 5], pe: [5, 5, 5, 5], nome: 'Geladeira', chegada: [5, 6] },
   { id: 'bancada', criar: bancada, em: [8, 5], pe: [8, 5, 9, 5], nome: 'Pia da cozinha', tarefa: 'maos', chegada: [8, 6] },
   { id: 'mesa', criar: mesa, em: [7, 7], pe: [7, 7, 8, 8], nome: 'Mesa', tarefa: 'comer', chegada: [6, 8] },
-  { id: 'cachorro', criar: cachorro, em: [9, 9], pe: [9, 9, 9, 9], nome: 'Cachorro', chegada: [9, 8] },
+  // quintal
+  { id: 'casinhaCachorro', criar: casinhaCachorro, em: [6, 11], pe: [6, 11, 6, 12], nome: 'Cachorro', chegada: [5, 12] },
+  { id: 'balanco', criar: balanco, em: [11, 5], pe: [11, 5, 11, 6], nome: 'Balanço', chegada: [10, 6] },
+  { id: 'canteiro', criar: canteiro, em: [12, 1], pe: [12, 1, 12, 2], nome: 'Flores', chegada: [11, 2] },
+  { id: 'arbusto', criar: arbusto, em: [10, 0], pe: [10, 0, 10, 0], nome: 'Arbusto', chegada: [11, 0] },
+  { id: 'caixaCorreio', criar: caixaCorreio, em: [0, 12], pe: [0, 12, 0, 12], nome: 'Caixa de correio', chegada: [1, 12] },
+  { id: 'caixaAreia', criar: caixaAreia, em: [9, 11], pe: [9, 11, 10, 12], nome: 'Caixa de areia', chegada: [8, 12] },
+  { id: 'bola', criar: bolaGrama, em: [12.5, 10.5], pe: [12, 10, 12, 10], nome: 'Bola', chegada: [11, 10] },
 ].map((o) => ({ camada: true, ...o }));
+
+/** Árvores do cenário, atrás das paredes do fundo (só enfeite, o herói não chega lá). */
+const ARVORES = [
+  [-1.4, 1.6, 1.05], [-1.7, 4.4, 0.9], [-1.5, 8.2, 1.1], [-1.3, 11.8, 0.85],
+  [1.8, -1.5, 0.95], [4.6, -1.7, 1.1], [8.0, -1.4, 0.9], [11.4, -1.6, 1.05], [-1.6, -1.6, 1.15],
+];
 
 export const INICIO = [2, 3];
 
@@ -278,8 +408,8 @@ export function trechosParede() {
   const corte = (portas) => {
     const t = [];
     let ini = 0;
-    for (let i = 0; i <= N; i++) {
-      if (i === N || portas.includes(i) || i === 5) {
+    for (let i = 0; i <= CASA; i++) {
+      if (i === CASA || portas.includes(i) || i === 5) {
         if (i > ini) t.push([ini, i]);
         ini = portas.includes(i) ? i + 1 : i;
       }
@@ -288,22 +418,25 @@ export function trechosParede() {
   };
   corte(PORTAS.x5).forEach(([a, b]) => out.push({ id: `px5_${a}`, eixo: 'x', em: 5, de: a, ate: b }));
   corte(PORTAS.z5).forEach(([a, b]) => out.push({ id: `pz5_${a}`, eixo: 'z', em: 5, de: a, ate: b }));
+  corte(PORTAS.x10).forEach(([a, b]) => out.push({ id: `px10_${a}`, eixo: 'x', em: CASA, de: a, ate: b }));
+  corte(PORTAS.z10).forEach(([a, b]) => out.push({ id: `pz10_${a}`, eixo: 'z', em: CASA, de: a, ate: b }));
   return out;
 }
 
 function paredeBaixa(t) {
   const g = new THREE.Group();
   const len = t.ate - t.de;
-  const cor = t.eixo === 'x' ? PAREDES[comodoDe(5, t.de)] : PAREDES[comodoDe(t.de, 5)];
+  const dentro = t.em === CASA ? CASA - 1 : t.em; // a parede da frente leva a cor do cômodo de dentro
+  const cor = t.eixo === 'x' ? PAREDES[comodoDe(dentro, t.de)] : PAREDES[comodoDe(t.de, dentro)];
   const esp = 0.14;
   const m = B(t.eixo === 'x' ? esp : len, PAREDE_BAIXA, t.eixo === 'x' ? len : esp, cor, 0.04);
   const topo = B(t.eixo === 'x' ? esp + 0.04 : len + 0.02, 0.05, t.eixo === 'x' ? len + 0.02 : esp + 0.04, '#FFFFFF', 0.02);
   if (t.eixo === 'x') {
-    m.position.set(5, PAREDE_BAIXA / 2, t.de + len / 2);
-    topo.position.set(5, PAREDE_BAIXA, t.de + len / 2);
+    m.position.set(t.em, PAREDE_BAIXA / 2, t.de + len / 2);
+    topo.position.set(t.em, PAREDE_BAIXA, t.de + len / 2);
   } else {
-    m.position.set(t.de + len / 2, PAREDE_BAIXA / 2, 5);
-    topo.position.set(t.de + len / 2, PAREDE_BAIXA, 5);
+    m.position.set(t.de + len / 2, PAREDE_BAIXA / 2, t.em);
+    topo.position.set(t.de + len / 2, PAREDE_BAIXA, t.em);
   }
   g.add(m, topo);
   return g;
@@ -314,18 +447,48 @@ export function montarCasa(cena) {
   const fundo = new THREE.Group();
   cena.add(fundo);
 
-  // Base da maquete (laje com lateral visível)
-  const laje = B(N + 0.3, 0.34, N + 0.3, '#8E7BD8', 0.06);
-  laje.position.set(N / 2 - 0.15 + 0.15, -0.17, N / 2);
-  laje.position.x = N / 2;
-  fundo.add(laje);
-  const faixa = B(N + 0.34, 0.06, N + 0.34, '#B9A6F5', 0.03);
-  faixa.position.set(N / 2, -0.04, N / 2);
-  fundo.add(faixa);
-
-  // Pisos: tábuas (madeira) ou azulejos, cada quadradinho com uma leve variação
+  // Ilha de grama (com terra embaixo, como uma maquete flutuando)
+  const M0 = -2.6, M1 = N + 0.6; // borda da ilha
+  const larg = M1 - M0;
+  const terra = B(larg, 0.9, larg, '#B9875A', 0.25);
+  terra.position.set((M0 + M1) / 2, -0.55, (M0 + M1) / 2);
+  const terra2 = B(larg - 0.3, 0.5, larg - 0.3, '#9A6E48', 0.25);
+  terra2.position.set((M0 + M1) / 2, -1.1, (M0 + M1) / 2);
+  const grama = B(larg + 0.04, 0.18, larg + 0.04, '#6FD39A', 0.12);
+  grama.position.set((M0 + M1) / 2, -0.14, (M0 + M1) / 2);
+  [terra, terra2, grama].forEach((m) => (m.castShadow = false));
+  fundo.add(terra, terra2, grama);
+  // Gramado do quintal em listras (como grama cortada)
   for (let gx = 0; gx < N; gx++)
     for (let gy = 0; gy < N; gy++) {
+      if (gx < CASA && gy < CASA) continue;
+      const t = B(0.98, 0.04, 0.98, (gx + gy) % 2 ? '#7CDCA5' : '#74D79F', 0.02);
+      t.position.set(gx + 0.5, -0.04, gy + 0.5);
+      t.castShadow = false;
+      fundo.add(t);
+    }
+  // Fundação da casa (degrau de pedra clara em volta)
+  const base = B(CASA + 0.24, 0.16, CASA + 0.24, '#ECE7F8', 0.05);
+  base.position.set(CASA / 2, -0.06, CASA / 2);
+  base.castShadow = false;
+  fundo.add(base);
+  // Caminho de pedras da porta da sala até o portão
+  [[2.5, 10.5], [2.35, 11.45], [2.6, 12.4], [2.45, 13.25]].forEach(([x, z], i) => {
+    const pedra = cil(0.3 - (i % 2) * 0.04, 0.3, 0.05, '#E3DDF0', 14);
+    pedra.position.set(x, -0.005, z);
+    pedra.castShadow = false;
+    fundo.add(pedra);
+  });
+  // Árvores do cenário (atrás das paredes)
+  for (const [x, z, a] of ARVORES) {
+    const t = arvore(a);
+    t.position.set(x, -0.05, z);
+    fundo.add(t);
+  }
+
+  // Pisos: tábuas (madeira) ou azulejos, cada quadradinho com uma leve variação
+  for (let gx = 0; gx < CASA; gx++)
+    for (let gy = 0; gy < CASA; gy++) {
       const c = comodoDe(gx, gy);
       const cores = PISOS[c];
       if (c === 'quarto' || c === 'sala') {
@@ -389,9 +552,9 @@ export function montarCasa(cena) {
     fundo.add(m, rod, topo);
   };
   paredeX(-esp, 5, PAREDES.quarto);
-  paredeX(5, N, PAREDES.sala);
+  paredeX(5, CASA, PAREDES.sala);
   paredeZ(0, 5, PAREDES.quarto);
-  paredeZ(5, N, PAREDES.banheiro);
+  paredeZ(5, CASA, PAREDES.banheiro);
   const canto = B(esp, PAREDE_ALTA + 0.08, esp, '#FFFFFF', 0.02);
   canto.position.set(-esp / 2, PAREDE_ALTA / 2 + 0.04, -esp / 2);
   fundo.add(canto);
@@ -448,6 +611,30 @@ export function montarCasa(cena) {
   poster.position.set(0.02, 1.3, 3.6);
   fundo.add(poster);
 
+  // Sombras de contato embaixo de cada móvel (dá peso e profundidade)
+  const texSombra = (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d');
+    const r = g.createRadialGradient(32, 32, 4, 32, 32, 32);
+    r.addColorStop(0, 'rgba(30,20,60,0.42)');
+    r.addColorStop(1, 'rgba(30,20,60,0)');
+    g.fillStyle = r;
+    g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  })();
+  for (const o of OBJETOS) {
+    if (o.sobre) continue;
+    const w = o.pe[2] - o.pe[0] + 1.5;
+    const d = o.pe[3] - o.pe[1] + 1.5;
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: texSombra, transparent: true, depthWrite: false }));
+    pl.rotation.x = -Math.PI / 2;
+    const yy = o.pe[0] >= CASA || o.pe[1] >= CASA ? -0.01 : 0.036;
+    pl.position.set((o.pe[0] + o.pe[2] + 1) / 2, yy, (o.pe[1] + o.pe[3] + 1) / 2);
+    pl.renderOrder = 1;
+    fundo.add(pl);
+  }
+
   // Camadas: móveis e paredes baixas
   const camadas = [];
   for (const o of OBJETOS) {
@@ -463,13 +650,22 @@ export function montarCasa(cena) {
     const c = t.eixo === 'x' ? [4.93, t.de, 5.07, t.ate] : [t.de, 4.93, t.ate, 5.07];
     camadas.push({ id: t.id, grupo: g, caixa: c, parede: t });
   }
-  // Pilar no cruzamento das paredes baixas
-  const pilar = new THREE.Group();
-  const pm = B(0.2, PAREDE_BAIXA + 0.06, 0.2, '#FFFFFF', 0.04);
-  pm.position.set(5, (PAREDE_BAIXA + 0.06) / 2, 5);
-  pilar.add(pm);
-  cena.add(pilar);
-  camadas.push({ id: 'pilar', grupo: pilar, caixa: [4.9, 4.9, 5.1, 5.1] });
+  // Pilares nos cruzamentos e cantos das paredes baixas
+  [[5, 5], [5, CASA], [CASA, 5], [CASA, CASA], [0, CASA], [CASA, 0]].forEach(([x, z]) => {
+    const pilar = new THREE.Group();
+    const pm = B(0.2, PAREDE_BAIXA + 0.06, 0.2, '#FFFFFF', 0.04);
+    pm.position.set(x, (PAREDE_BAIXA + 0.06) / 2, z);
+    pilar.add(pm);
+    cena.add(pilar);
+    camadas.push({ id: `pilar_${x}_${z}`, grupo: pilar, caixa: [x - 0.1, z - 0.1, x + 0.1, z + 0.1] });
+  });
+  // Cerquinha na borda do quintal (frente e lado), em trechos, com portão no caminho
+  [['x', 0, 4], ['x', 4, 8], ['x', 8, N], ['z', 0, 2], ['z', 3, 6], ['z', 6, 9.5], ['z', 9.5, N]].forEach(([eixo, de, ate]) => {
+    const g = cercaTrecho(eixo, de, ate);
+    cena.add(g);
+    const c = eixo === 'x' ? [N, de, N + 0.12, ate] : [de, N, ate, N + 0.12];
+    camadas.push({ id: `cerca_${eixo}_${String(de).replace('.', '_')}`, grupo: g, caixa: c });
+  });
   return { fundo, camadas };
 }
 
@@ -479,8 +675,10 @@ export function grade() {
   for (const o of OBJETOS) for (let x = o.pe[0]; x <= o.pe[2]; x++) for (let y = o.pe[1]; y <= o.pe[3]; y++) ocupado[y][x] = true;
   // paredes: lista de pares de quadradinhos que não se ligam
   const bloqueios = [];
-  for (let y = 0; y < N; y++) if (!PORTAS.x5.includes(y)) bloqueios.push([4, y, 5, y]);
-  for (let x = 0; x < N; x++) if (!PORTAS.z5.includes(x)) bloqueios.push([x, 4, x, 5]);
+  for (let y = 0; y < CASA; y++) if (!PORTAS.x5.includes(y)) bloqueios.push([4, y, 5, y]);
+  for (let x = 0; x < CASA; x++) if (!PORTAS.z5.includes(x)) bloqueios.push([x, 4, x, 5]);
+  for (let y = 0; y < CASA; y++) if (!PORTAS.x10.includes(y)) bloqueios.push([CASA - 1, y, CASA, y]);
+  for (let x = 0; x < CASA; x++) if (!PORTAS.z10.includes(x)) bloqueios.push([x, CASA - 1, x, CASA]);
   return { ocupado, bloqueios };
 }
 
