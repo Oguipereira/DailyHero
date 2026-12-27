@@ -5,17 +5,17 @@
  */
 
 export const cores = {
-  // Área dos adultos (fundo claro)
-  fundo: '#F5F5FC',
+  // Área dos adultos (fundo claro, no mesmo visual do modo criança)
+  fundo: '#F7F7F7',
   superficie: '#FFFFFF',
-  borda: '#E3E3F2',
-  texto: '#1C1B3A',
-  textoSuave: '#56567A',
+  borda: '#E5E5E5',
+  texto: '#3C3C3C',
+  textoSuave: '#6F6F6F',
 
-  // Cor principal: o roxo-azulado do arco do logo
-  primaria: '#4B4FE0',
-  primariaEscura: '#3337B8',
-  primariaClara: '#ECECFD',
+  // Cor principal: azul (escurecido para o texto branco em cima dele passar de 4,5:1)
+  primaria: '#0F6AA8',
+  primariaEscura: '#0B4F7E',
+  primariaClara: '#DDF4FF',
 
   // Estrela do logo: recompensas, ofensiva e o botão PLAY
   ouro: '#FFB21E',
@@ -105,9 +105,12 @@ export const duo = {
   verde: '#58CC02',
   verdeEscuro: '#46A302',
   verdeClaro: '#D7FFB8',
+  /** Texto em cima do verde (contraste 4,9:1; branco no verde ficaria 2:1). */
+  verdeTinta: '#1F4A00',
   verdeTexto: '#2E7D0B',
   azul: '#1CB0F6',
   azulEscuro: '#1899D6',
+  azulTinta: '#0B3954',
   vermelho: '#FF4B4B',
   vermelhoEscuro: '#EA2B2B',
   amarelo: '#FFC800',
@@ -116,6 +119,7 @@ export const duo = {
   amareloTexto: '#8A5A00',
   laranja: '#FF9600',
   laranjaEscuro: '#E08200',
+  laranjaTinta: '#4A2A00',
   roxo: '#CE82FF',
   roxoEscuro: '#A568CC',
   anil: '#7B5CF0',

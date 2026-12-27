@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { HABITOS, jogoPorId, type HabitoId, type JogoId } from '@/data/catalogo';
 import * as nuvem from '@/data/nuvem';
 import { PIN, SENHA_LOCAL } from '@/data/segredos';
+import { diaDe, somarDias } from '@/data/datas';
 import { APARENCIA_PADRAO, aparenciaValida, type Aparencia } from '@/heroi/aparencia';
 import { idiomaValido, type Idioma } from '@/i18n/idiomas';
 import { nivelValido, proximoNivel, type Nivel, type ResultadoJogo } from '@/jogos/regras';
@@ -197,16 +198,8 @@ const inicial: Salvo = {
 
 // ------------------------------------------------------------------ datas
 
-export function diaDe(d: Date) {
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${m}-${dd}`;
-}
-
-export function somarDias(dia: string, n: number) {
-  const [a, m, d] = dia.split('-').map(Number);
-  return diaDe(new Date(a, m - 1, d + n));
-}
+// As contas de data ficam em data/datas.ts (sem React, com testes); daqui só repassa.
+export { diaDe, somarDias };
 
 /** Dias seguidos com lição, contando até hoje (ou até ontem, se hoje ainda não teve). */
 function calcularOfensiva(feitos: Set<string>, hoje: string) {

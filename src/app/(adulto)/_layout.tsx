@@ -22,7 +22,7 @@ export default function AreaAdulto() {
         headerShown: false,
         tabBarActiveTintColor: cores.primaria,
         tabBarInactiveTintColor: cores.textoSuave,
-        tabBarStyle: { backgroundColor: cores.superficie, borderTopColor: cores.borda, height: 88, paddingTop: 8 },
+        tabBarStyle: { backgroundColor: cores.superficie, borderTopColor: cores.borda, borderTopWidth: 2, height: 88, paddingTop: 8 },
         tabBarLabelStyle: { fontFamily: fontes.textoForte, fontSize: 12 },
       }}>
       {ABAS.map((aba) => (

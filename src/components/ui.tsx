@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { cores, espaco, fontes, raio, TOQUE_MINIMO } from '@/theme/tokens';
+import { cores, duo, espaco, fontes, TOQUE_MINIMO } from '@/theme/tokens';
 
 type IconeNome = ComponentProps<typeof Ionicons>['name'];
 
@@ -23,7 +23,7 @@ export function Botao({
   estilo?: StyleProp<ViewStyle>;
 }) {
   const cor =
-    variante === 'primario' ? '#FFFFFF' : variante === 'perigo' ? '#9C1F63' : variante === 'texto' ? cores.primaria : cores.texto;
+    variante === 'primario' ? duo.verdeTinta : variante === 'perigo' ? '#9C1F63' : variante === 'texto' || variante === 'secundario' ? cores.primaria : cores.texto;
   return (
     <Pressable
       onPress={onPress}
@@ -32,12 +32,13 @@ export function Botao({
       accessibilityState={{ disabled: !!desativado }}
       style={({ pressed }) => [
         styles.botao,
-        variante === 'primario' && { backgroundColor: cores.primaria },
-        variante === 'secundario' && { borderWidth: 2, borderColor: cores.borda, backgroundColor: cores.superficie },
-        variante === 'perigo' && { borderWidth: 2, borderColor: '#F3C7DD', backgroundColor: cores.superficie },
+        variante === 'primario' && { backgroundColor: duo.verde, borderBottomWidth: 4, borderBottomColor: duo.verdeEscuro },
+        variante === 'secundario' && { borderWidth: 2, borderBottomWidth: 4, borderColor: cores.borda, backgroundColor: cores.superficie },
+        variante === 'perigo' && { borderWidth: 2, borderBottomWidth: 4, borderColor: '#F3C7DD', backgroundColor: cores.superficie },
         variante === 'texto' && { minHeight: TOQUE_MINIMO },
         desativado && { opacity: 0.45 },
-        pressed && { opacity: 0.8 },
+        pressed && variante !== 'texto' && { borderBottomWidth: 2, transform: [{ translateY: 2 }] },
+        pressed && variante === 'texto' && { opacity: 0.7 },
         estilo,
       ]}>
       {icone ? <Ionicons name={icone} size={20} color={cor} /> : null}
@@ -94,9 +95,9 @@ export function Selo({ texto, fundo, tinta, icone }: { texto: string; fundo: str
 /** Aviso com ícone (dica, alerta, informação). */
 export function Aviso({ texto, tipo = 'info' }: { texto: string; tipo?: 'info' | 'alerta' | 'sucesso' | 'reforco' }) {
   const t = {
-    info: { fundo: '#F1EAFE', tinta: '#4A22A0', icone: 'information-circle-outline' as IconeNome },
-    alerta: { fundo: '#FFF2D4', tinta: '#6B3E00', icone: 'alert-circle-outline' as IconeNome },
-    sucesso: { fundo: '#DFF7EF', tinta: '#0D4F3E', icone: 'checkmark-circle-outline' as IconeNome },
+    info: { fundo: duo.azulClaro, tinta: duo.azulTinta, icone: 'information-circle-outline' as IconeNome },
+    alerta: { fundo: duo.amareloClaro, tinta: duo.amareloTexto, icone: 'alert-circle-outline' as IconeNome },
+    sucesso: { fundo: duo.verdeClaro, tinta: duo.verdeTexto, icone: 'checkmark-circle-outline' as IconeNome },
     reforco: { fundo: '#FCE6F1', tinta: '#7A1A4E', icone: 'bulb-outline' as IconeNome },
   }[tipo];
   return (
@@ -117,7 +118,7 @@ export function BotaoIcone({ icone, rotulo, onPress, escuro }: { icone: IconeNom
       hitSlop={6}
       style={[
         styles.icone,
-        escuro ? { backgroundColor: cores.licaoSuperficie } : { backgroundColor: cores.superficie, borderWidth: 1, borderColor: cores.borda },
+        escuro ? { backgroundColor: cores.licaoSuperficie } : { backgroundColor: cores.superficie, borderWidth: 2, borderBottomWidth: 4, borderColor: cores.borda },
       ]}>
       <Ionicons name={icone} size={22} color={escuro ? cores.licaoTextoSuave : cores.texto} />
     </Pressable>
@@ -185,7 +186,7 @@ export function SemanaOfensiva({ dias: feitosPorDia, hojeIndice, escuro }: { dia
 const styles = StyleSheet.create({
   botao: {
     minHeight: 54,
-    borderRadius: raio.pilula,
+    borderRadius: 16,
     paddingHorizontal: espaco.xl,
     flexDirection: 'row',
     alignItems: 'center',
@@ -195,20 +196,21 @@ const styles = StyleSheet.create({
   botaoTexto: { fontFamily: fontes.textoForte, fontSize: 16 },
   cartao: {
     backgroundColor: cores.superficie,
-    borderWidth: 1,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     borderColor: cores.borda,
-    borderRadius: raio.medio,
+    borderRadius: 20,
     padding: espaco.l,
     gap: espaco.m,
   },
-  titulo2: { fontFamily: fontes.textoForte, fontSize: 16, color: cores.texto },
+  titulo2: { fontFamily: fontes.titulo, fontSize: 18, color: cores.texto },
   selo: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, alignSelf: 'flex-start' },
   seloTexto: { fontFamily: fontes.textoForte, fontSize: 12 },
   aviso: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 12, borderRadius: 14 },
   avisoTexto: { flex: 1, fontFamily: fontes.textoForte, fontSize: 14, lineHeight: 19 },
   icone: { width: TOQUE_MINIMO + 4, height: TOQUE_MINIMO + 4, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  seg: { flexDirection: 'row', backgroundColor: '#ECECF7', borderRadius: 16, padding: 4, gap: 4 },
+  seg: { flexDirection: 'row', backgroundColor: cores.superficie, borderWidth: 2, borderColor: cores.borda, borderRadius: 16, padding: 4, gap: 4 },
   segItem: { flex: 1, minHeight: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  segItemOn: { backgroundColor: cores.superficie },
+  segItemOn: { backgroundColor: cores.primariaClara, borderWidth: 2, borderColor: duo.azul },
   segTexto: { fontFamily: fontes.texto, fontSize: 14, color: cores.textoSuave },
 });
