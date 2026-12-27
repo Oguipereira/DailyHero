@@ -5,16 +5,16 @@ import Svg, { Path } from 'react-native-svg';
 
 import { caminhoEstrela } from '@/heroi/HeroiVetor';
 import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
+import { traduzir, DIAS as DIAS_IDIOMA } from '@/i18n/textos';
+import type { Idioma } from '@/i18n/idiomas';
+import { useIdioma } from '@/i18n/useIdioma';
 import { FISICA } from '@/jogos/regras';
 import { cores, duo, fontes } from '@/theme/tokens';
 
-const DIAS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
-const NOMES_DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
-
 /** "1 dia seguido", "3 dias seguidos"; com zero, um convite. */
-export function textoOfensiva(n: number) {
-  if (n <= 0) return 'Comece sua sequência hoje!';
-  return n === 1 ? '1 dia seguido' : `${n} dias seguidos`;
+export function textoOfensiva(n: number, idioma: Idioma = 'pt') {
+  if (n <= 0) return traduzir(idioma, 'comeceSequencia');
+  return n === 1 ? traduzir(idioma, 'umDia') : traduzir(idioma, 'variosDias', { n });
 }
 
 /** A estrela dos dias seguidos (como o foguinho do Duolingo): laranja e dourada, com brilho. */
@@ -31,6 +31,7 @@ export function Estrela({ tam, apagada = false }: { tam: number; apagada?: boole
 /** Estrela grande com o número de dias seguidos embaixo, "pulando" de leve quando aparece. */
 export function EstrelaOfensiva({ n, tam = 64, escuro }: { n: number; tam?: number; escuro?: boolean }) {
   const reduzido = useMovimentoReduzido();
+  const { idioma } = useIdioma();
   const s = useSharedValue(reduzido ? 1 : 0.6);
   useEffect(() => {
     if (reduzido) return;
@@ -38,7 +39,7 @@ export function EstrelaOfensiva({ n, tam = 64, escuro }: { n: number; tam?: numb
   }, [reduzido, s]);
   const estilo = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
   return (
-    <Animated.View style={[{ alignItems: 'center' }, estilo]} accessible accessibilityLabel={textoOfensiva(n)}>
+    <Animated.View style={[{ alignItems: 'center' }, estilo]} accessible accessibilityLabel={textoOfensiva(n, idioma)}>
       <Estrela tam={tam} apagada={n <= 0} />
       <Text style={[styles.numero, { fontSize: tam * 0.42, color: n > 0 ? duo.laranja : escuro ? cores.licaoTextoSuave : duo.cinzaEscuro }]}>{n}</Text>
     </Animated.View>
@@ -50,14 +51,16 @@ export function EstrelaOfensiva({ n, tam = 64, escuro }: { n: number; tam?: numb
  * `novo`: o dia que acabou de ser feito ganha um "pop" (no fim da lição). Respeita "reduzir movimento".
  */
 export function SemanaEstrelas({ dias, hojeIndice, escuro, novo = -1 }: { dias: boolean[]; hojeIndice: number; escuro?: boolean; novo?: number }) {
+  const { idioma, t } = useIdioma();
+  const { nomes, letras } = DIAS_IDIOMA[idioma];
   return (
     <View style={styles.semana}>
-      {DIAS.map((d, i) => {
+      {letras.map((d, i) => {
         const feito = dias[i];
         const hoje = i === hojeIndice && !feito;
         const corLetra = hoje || feito ? duo.laranja : escuro ? cores.licaoTextoSuave : duo.cinzaEscuro;
         return (
-          <View key={i} style={styles.dia} accessible accessibilityLabel={`${NOMES_DIAS[i]}: ${feito ? 'feito' : hoje ? 'hoje' : 'ainda não'}`}>
+          <View key={i} style={styles.dia} accessible accessibilityLabel={t(feito ? 'diaFeito' : hoje ? 'diaHoje' : 'diaAinda', { dia: nomes[i] })}>
             <Text style={[styles.letra, { color: corLetra }]}>{d}</Text>
             <View style={styles.casa}>
               {hoje ? <AnelHoje /> : null}
@@ -124,12 +127,13 @@ export function CartaoOfensiva({
   novo?: number;
   extra?: ReactNode;
 }) {
+  const { idioma } = useIdioma();
   return (
     <View style={[styles.cartao, escuro ? styles.cartaoEscuro : styles.cartaoClaro]}>
       <View style={styles.topo}>
         <EstrelaOfensiva n={n} tam={52} escuro={escuro} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[styles.titulo, { color: n > 0 ? duo.laranja : escuro ? duo.branco : duo.tinta }]}>{textoOfensiva(n)}</Text>
+          <Text style={[styles.titulo, { color: n > 0 ? duo.laranja : escuro ? duo.branco : duo.tinta }]}>{textoOfensiva(n, idioma)}</Text>
           {frase ? <Text style={[styles.frase, { color: escuro ? cores.licaoTextoSuave : duo.tintaSuave }]}>{frase}</Text> : null}
         </View>
         {extra}

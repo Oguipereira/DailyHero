@@ -168,5 +168,13 @@ export const duo = {
   bochecha: '#FF9CB0',
   boca: '#B8433F',
   bocaFundo: '#8E2C33',
+  // bandeiras (seletor de idioma)
+  bandeiraVerdeBR: '#009C3B',
+  bandeiraAmareloBR: '#FFDF00',
+  bandeiraAzulBR: '#002776',
+  bandeiraVermelhoUS: '#B22234',
+  bandeiraAzulUS: '#3C3B6E',
+  bandeiraVermelhoES: '#C60B1E',
+  bandeiraAmareloES: '#FFC400',
   lingua: '#FF8C9C',
 } as const;

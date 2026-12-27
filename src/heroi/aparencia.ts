@@ -15,7 +15,6 @@ export type Pele = keyof typeof PELES;
 
 export const CABELOS = ['curto', 'cacheado', 'longo', 'rabo', 'espetado'] as const;
 export type Cabelo = (typeof CABELOS)[number];
-export const NOMES_CABELO: Record<Cabelo, string> = { curto: 'Curto', cacheado: 'Cacheado', longo: 'Longo', rabo: 'Rabo de cavalo', espetado: 'Espetado' };
 
 export const CORES_CABELO = {
   preto: duo.cabeloPreto,

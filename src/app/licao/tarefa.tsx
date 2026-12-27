@@ -11,6 +11,9 @@ import { BotaoDuo } from '@/components/BotaoDuo';
 import { TelaLicao } from '@/components/licao';
 import { HABITOS } from '@/data/catalogo';
 import { HeroiVetor } from '@/heroi/HeroiVetor';
+import { maiuscula } from '@/i18n/catalogo';
+import { traduzir } from '@/i18n/textos';
+import { useIdioma } from '@/i18n/useIdioma';
 import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
 import { useApp } from '@/state/AppState';
 import { duo, fontes } from '@/theme/tokens';
@@ -38,12 +41,14 @@ export default function Tarefa() {
     if (!achado) router.back();
   }, [achado]);
 
+  const { t, tarefa, comodo, voz } = useIdioma();
+  const tf = tarefa(habito); // nome e passos no idioma escolhido
   const narrar = app.ajustes.narracao;
   const falar = (texto: string) => {
     Speech.stop();
-    Speech.speak(texto, { language: 'pt-BR', rate: 0.9 });
+    Speech.speak(texto, { language: voz, rate: 0.9 });
   };
-  const textoCompleto = `${habito.nome}. ${habito.passos.join(', depois, ')}.`;
+  const textoCompleto = `${tf.nome}. ${tf.passos.join(t('depois'))}.`;
   // Narração: lê o nome da tarefa e os passos em voz alta (dá para desligar no Perfil).
   useEffect(() => {
     if (!narrar) return;
@@ -51,7 +56,7 @@ export default function Tarefa() {
     return () => {
       Speech.stop();
     };
-  }, [habito.id, narrar]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [habito.id, narrar, voz]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const reduzido = useMovimentoReduzido();
   const inicio = useRef(Date.now()).current;
@@ -85,7 +90,7 @@ export default function Tarefa() {
     if (passo === proximo) {
       setColocados((c) => [...c, passo]);
       setErrou(false);
-      if (narrar) falar(proximo === 2 ? `${habito.passos[passo]}. Muito bem!` : habito.passos[passo]);
+      if (narrar) falar(proximo === 2 ? `${tf.passos[passo]}. ${t('muitoBem')}` : tf.passos[passo]);
     } else {
       setErrou(true);
       setErrosTotal((e) => e + 1);
@@ -109,28 +114,28 @@ export default function Tarefa() {
   }
 
   const rodape = terminou ? (
-    <PainelFim aoContinuar={concluir} heroi={<HeroiVetor aparencia={app.aparencia} tamanho={64} acao="comemorar" />} />
+    <PainelFim aoContinuar={concluir} heroi={<HeroiVetor aparencia={app.aparencia} tamanho={64} acao="comemorar" />} t={t} />
   ) : null;
 
   return (
     <TelaLicao
       claro
-      titulo={habito.nome}
-      subtitulo={`${habito.comodo} · missão ${numero} de ${app.habitos.length}`}
+      titulo={tf.nome}
+      subtitulo={t('missaoNDe', { comodo: maiuscula(comodo(habito.comodo)), n: numero, total: app.habitos.length })}
       progresso={numero - 1}
       total={app.habitos.length}
       rodape={rodape}>
       <View style={styles.cabeca}>
         <Text accessibilityRole="header" style={styles.pergunta}>
-          Assista ao herói
+          {t('assista')}
         </Text>
-        <Pressable onPress={() => falar(textoCompleto)} accessibilityRole="button" accessibilityLabel="Ouvir os passos" style={styles.ouvir} hitSlop={6}>
+        <Pressable onPress={() => falar(textoCompleto)} accessibilityRole="button" accessibilityLabel={t('ouvirPassos')} style={styles.ouvir} hitSlop={6}>
           <Ionicons name="volume-high" size={22} color={duo.branco} />
         </Pressable>
       </View>
 
       {reduzido ? (
-        <View style={styles.cartaoPalco} accessible accessibilityLabel={`Tirinha: ${habito.passos.map((p, i) => `${i + 1}, ${p}`).join('. ')}`}>
+        <View style={styles.cartaoPalco} accessible accessibilityLabel={t('tirinha', { passos: tf.passos.map((p, i) => `${i + 1}, ${p}`).join('. ') })}>
           <View style={styles.tirinha}>
             {[0, 1, 2].map((i) => (
               <View key={i} style={styles.quadrinho}>
@@ -138,18 +143,18 @@ export default function Tarefa() {
                   <CenaTarefa habito={habito.id} passo={i} largura={(palco - 16) / 3} estatico />
                   <Numero n={i + 1} pequeno />
                 </View>
-                <Text style={styles.legendaPequena}>{habito.passos[i]}</Text>
+                <Text style={styles.legendaPequena}>{tf.passos[i]}</Text>
               </View>
             ))}
           </View>
         </View>
       ) : (
-        <View style={styles.cartaoPalco} accessible accessibilityLabel={`Animação: ${habito.passos.join(', depois ')}`}>
+        <View style={styles.cartaoPalco} accessible accessibilityLabel={t('animacao', { passos: tf.passos.join(t('depois')) })}>
           <View>
             <CenaTarefa key={rodada} habito={habito.id} passo={quadro} largura={palco} />
             <Numero n={quadro + 1} />
           </View>
-          <Text style={styles.legenda}>{habito.passos[quadro]}</Text>
+          <Text style={styles.legenda}>{tf.passos[quadro]}</Text>
           <View style={styles.pilulas}>
             {[0, 1, 2].map((i) => (
               <View key={i} style={[styles.pilula, i === quadro && styles.pilulaAtual]} />
@@ -159,15 +164,15 @@ export default function Tarefa() {
       )}
 
       <Text accessibilityRole="header" style={[styles.pergunta, { marginTop: 6 }]}>
-        Agora você: coloque na ordem
+        {t('agoraVoce')}
       </Text>
-      {errou && !terminou ? <Dica aoVerDeNovo={verDeNovo} /> : null}
+      {errou && !terminou ? <Dica aoVerDeNovo={verDeNovo} t={t} /> : null}
       <View style={styles.linha}>
         {[0, 1, 2].map((i) => {
           const p = colocados[i];
           if (p === undefined) {
             return (
-              <View key={i} style={[styles.vaga, { width: colunaL }, i === proximo && styles.vagaAgora]} accessible accessibilityLabel={`Lugar ${i + 1}, vazio`}>
+              <View key={i} style={[styles.vaga, { width: colunaL }, i === proximo && styles.vagaAgora]} accessible accessibilityLabel={t('lugarVazio', { n: i + 1 })}>
                 <View style={[styles.vagaNum, i === proximo && { backgroundColor: duo.azul }]}>
                   <Text style={[styles.vagaNumTxt, i === proximo && { color: duo.branco }]}>{i + 1}</Text>
                 </View>
@@ -176,7 +181,7 @@ export default function Tarefa() {
           }
           return (
             <Pop key={i}>
-              <View style={[styles.cartao, styles.cartaoCerto, { width: colunaL }]} accessible accessibilityLabel={`Lugar ${i + 1}: ${habito.passos[p]}`}>
+              <View style={[styles.cartao, styles.cartaoCerto, { width: colunaL }]} accessible accessibilityLabel={t('lugarCom', { n: i + 1, passo: tf.passos[p] })}>
                 <View>
                   <CenaTarefa habito={habito.id} passo={p} largura={mini} estatico />
                   <View style={styles.selo}>
@@ -184,7 +189,7 @@ export default function Tarefa() {
                   </View>
                 </View>
                 <Text style={[styles.cartaoTxt, { color: duo.verdeTexto }]} numberOfLines={2}>
-                  {habito.passos[p]}
+                  {tf.passos[p]}
                 </Text>
               </View>
             </Pop>
@@ -197,10 +202,10 @@ export default function Tarefa() {
           {embaralhado
             .filter((p) => !colocados.includes(p))
             .map((p) => (
-              <Carta key={p} largura={colunaL} dica={errou && p === proximo} onPress={() => tocar(p)} rotulo={habito.passos[p]}>
+              <Carta key={p} largura={colunaL} dica={errou && p === proximo} onPress={() => tocar(p)} rotulo={tf.passos[p]} dicaRotulo={t('proximoPasso')}>
                 <CenaTarefa habito={habito.id} passo={p} largura={mini} estatico />
                 <Text style={styles.cartaoTxt} numberOfLines={2}>
-                  {habito.passos[p]}
+                  {tf.passos[p]}
                 </Text>
               </Carta>
             ))}
@@ -222,7 +227,7 @@ function Numero({ n, pequeno }: { n: number; pequeno?: boolean }) {
 }
 
 /** Cartão gordinho que afunda ao apertar. Com "dica", brilha de leve em azul (o próximo passo certo). */
-function Carta({ children, largura, dica, onPress, rotulo }: { children: ReactNode; largura: number; dica: boolean; onPress: () => void; rotulo: string }) {
+function Carta({ children, largura, dica, onPress, rotulo, dicaRotulo }: { children: ReactNode; largura: number; dica: boolean; onPress: () => void; rotulo: string; dicaRotulo: string }) {
   const reduzido = useMovimentoReduzido();
   const brilho = useSharedValue(0);
   useEffect(() => {
@@ -239,7 +244,7 @@ function Carta({ children, largura, dica, onPress, rotulo }: { children: ReactNo
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={rotulo}
-      accessibilityHint={dica ? 'Este é o próximo passo' : undefined}
+      accessibilityHint={dica ? dicaRotulo : undefined}
       style={({ pressed }) => [styles.cartao, { width: largura }, pressed && styles.cartaoApertado]}>
       <Animated.View pointerEvents="none" style={[styles.cartaoDica, eBrilho]} />
       {children}
@@ -259,7 +264,9 @@ function Pop({ children }: { children: ReactNode }) {
 }
 
 /** Painel fixo embaixo, verde, quando acerta tudo (o herói comemora junto). */
-function PainelFim({ aoContinuar, heroi }: { aoContinuar: () => void; heroi: ReactNode }) {
+type T = (chave: Parameters<typeof traduzir>[1], vars?: Record<string, string | number>) => string;
+
+function PainelFim({ aoContinuar, heroi, t }: { aoContinuar: () => void; heroi: ReactNode; t: T }) {
   const reduzido = useMovimentoReduzido();
   const insets = useSafeAreaInsets();
   const sobe = useSharedValue(reduzido ? 0 : 1);
@@ -272,23 +279,23 @@ function PainelFim({ aoContinuar, heroi }: { aoContinuar: () => void; heroi: Rea
       <View style={styles.painelLinha}>
         <View style={styles.painelHeroi}>{heroi}</View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.painelTitulo}>Muito bem!</Text>
-          <Text style={styles.painelTexto}>Você pôs os 3 passos na ordem.</Text>
+          <Text style={styles.painelTitulo}>{t('muitoBem')}</Text>
+          <Text style={styles.painelTexto}>{t('tresNaOrdem')}</Text>
         </View>
       </View>
-      <BotaoDuo titulo="Continuar" onPress={aoContinuar} />
+      <BotaoDuo titulo={t('continuar')} onPress={aoContinuar} />
     </Animated.View>
   );
 }
 
 /** Dica calma quando erra: fica na tela, logo acima dos cartões (o cartão certo brilha). */
-function Dica({ aoVerDeNovo }: { aoVerDeNovo: () => void }) {
+function Dica({ aoVerDeNovo, t }: { aoVerDeNovo: () => void; t: T }) {
   return (
     <Pop>
       <View style={styles.dica} accessibilityLiveRegion="polite">
         <Ionicons name="bulb" size={22} color={duo.amareloTexto} />
-        <Text style={styles.dicaTxt}>Quase! O que o herói fez primeiro? O cartão que brilha ajuda.</Text>
-        <Pressable onPress={aoVerDeNovo} accessibilityRole="button" accessibilityLabel="Ver a animação de novo" style={styles.dicaBotao}>
+        <Text style={styles.dicaTxt}>{t('quase')}</Text>
+        <Pressable onPress={aoVerDeNovo} accessibilityRole="button" accessibilityLabel={t('verDeNovo')} style={styles.dicaBotao}>
           <Ionicons name="refresh" size={22} color={duo.amareloTexto} />
         </Pressable>
       </View>

@@ -5,6 +5,7 @@ import { Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View, type St
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Respiracao } from '@/components/Respiracao';
+import { useIdioma } from '@/i18n/useIdioma';
 import { useApp } from '@/state/AppState';
 import { cores, duo, espaco, fontes } from '@/theme/tokens';
 
@@ -13,6 +14,7 @@ import { cores, duo, espaco, fontes } from '@/theme/tokens';
  * Um anel dourado vai enchendo enquanto segura. Soltou antes, volta a zero.
  */
 function SairSegurando({ onSair, segundos, claro }: { onSair: () => void; segundos: number; claro?: boolean }) {
+  const { t } = useIdioma();
   const progresso = useRef(new Animated.Value(0)).current;
   const [segurando, setSegurando] = useState(false);
   const anim = useRef<Animated.CompositeAnimation | null>(null);
@@ -42,14 +44,14 @@ function SairSegurando({ onSair, segundos, claro }: { onSair: () => void; segund
         onPressIn={comecar}
         onPressOut={soltar}
         accessibilityRole="button"
-        accessibilityLabel={`Segure ${segundos} segundos para sair da lição`}
+        accessibilityLabel={t('segureSair', { n: segundos })}
         style={[styles.x, claro && styles.xClaro]}>
         <Ionicons name="close" size={claro ? 28 : 24} color={claro ? duo.cinzaEscuro : cores.licaoTextoSuave} />
         <View style={[styles.barraFundo, claro && { backgroundColor: duo.cinza }]}>
           <Animated.View style={[styles.barra, { width: largura }, claro && { backgroundColor: duo.laranja }]} />
         </View>
       </Pressable>
-      <Text style={[styles.xDica, claro && styles.xDicaClaro]}>{segurando ? 'segure...' : 'segure'}</Text>
+      <Text style={[styles.xDica, claro && styles.xDicaClaro]}>{segurando ? t('segurando') : t('segure')}</Text>
     </View>
   );
 }
@@ -83,6 +85,7 @@ export function TelaLicao({
   const [respirando, setRespirando] = useState(false);
   const [rodada, setRodada] = useState(0);
   const sairSeg = useApp().ajustes.sairSeg;
+  const { t } = useIdioma();
   const Corpo = rolar ? ScrollView : View;
 
   return (
@@ -103,11 +106,11 @@ export function TelaLicao({
               setRespirando(true);
             }}
             accessibilityRole="button"
-            accessibilityLabel="Preciso de pausa: respirar um pouco"
+            accessibilityLabel={t('pausaRotulo')}
             style={[styles.pausa, claro && styles.pausaClaro]}>
             <Ionicons name="pause" size={22} color={claro ? duo.azul : cores.licaoTextoSuave} />
           </Pressable>
-          <Text style={[styles.xDica, claro && styles.xDicaClaro]}>pausa</Text>
+          <Text style={[styles.xDica, claro && styles.xDicaClaro]}>{t('pausa')}</Text>
         </View>
       </View>
 
@@ -140,15 +143,15 @@ export function TelaLicao({
       <Modal visible={respirando} animationType="fade" onRequestClose={() => setRespirando(false)}>
         <SafeAreaView style={styles.respiraRaiz}>
           <Text accessibilityRole="header" style={styles.respiraTitulo}>
-            Hora de respirar
+            {t('horaRespirar')}
           </Text>
           <View style={{ flex: 1, justifyContent: 'center' }}>
             <Respiracao reiniciar={rodada} />
           </View>
           <View style={{ gap: 12, alignSelf: 'stretch' }}>
-            <BotaoPixel titulo="Estou melhor" cor={cores.primaria} tinta="#FFFFFF" onPress={() => setRespirando(false)} />
+            <BotaoPixel titulo={t('estouMelhor')} cor={cores.primaria} tinta="#FFFFFF" onPress={() => setRespirando(false)} />
             <Pressable onPress={() => setRodada((r) => r + 1)} accessibilityRole="button" style={styles.respiraMais}>
-              <Text style={styles.respiraMaisTxt}>Mais um pouquinho</Text>
+              <Text style={styles.respiraMaisTxt}>{t('maisUmPouco')}</Text>
             </Pressable>
           </View>
         </SafeAreaView>
@@ -157,9 +160,9 @@ export function TelaLicao({
       <Modal visible={pausada} transparent animationType="fade" onRequestClose={() => setPausada(false)}>
         <View style={styles.veu}>
           <View style={styles.dialogo} accessibilityViewIsModal>
-            <Text style={styles.dialogoTitulo}>Lição pausada</Text>
-            <Text style={styles.dialogoTexto}>O progresso fica salvo. Dá pra continuar depois.</Text>
-            <BotaoPixel titulo="Continuar lição" onPress={() => setPausada(false)} />
+            <Text style={styles.dialogoTitulo}>{t('licaoPausada')}</Text>
+            <Text style={styles.dialogoTexto}>{t('progressoSalvo')}</Text>
+            <BotaoPixel titulo={t('continuarLicao')} onPress={() => setPausada(false)} />
             <Pressable
               onPress={() => {
                 setPausada(false);
@@ -167,7 +170,7 @@ export function TelaLicao({
               }}
               accessibilityRole="button"
               style={styles.dialogoSair}>
-              <Text style={styles.dialogoSairTexto}>Sair para o início</Text>
+              <Text style={styles.dialogoSairTexto}>{t('sairInicio')}</Text>
             </Pressable>
           </View>
         </View>
@@ -178,9 +181,10 @@ export function TelaLicao({
 
 /** Barra de progresso do visual novo: trilho cinza arredondado, parte feita em verde com um brilho. */
 function BarraDuo({ feito, total }: { feito: number; total: number }) {
+  const { t } = useIdioma();
   const fracao = Math.max(0, Math.min(1, feito / total));
   return (
-    <View style={styles.trilho} accessible accessibilityRole="progressbar" accessibilityLabel={`${feito} de ${total} feitas`}>
+    <View style={styles.trilho} accessible accessibilityRole="progressbar" accessibilityLabel={t('feitasDe', { n: feito, total })}>
       {fracao > 0 ? (
         <View style={[styles.trilhoFeito, { width: `${Math.max(fracao * 100, 8)}%` }]}>
           <View style={styles.trilhoBrilho} />

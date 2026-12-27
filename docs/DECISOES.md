@@ -106,6 +106,25 @@ O status de cada módulo (bem / em evolução / precisa reforço) compara **a cr
 - O herói ganhou mais vida: respira parado, levanta poeirinha ao andar, acena na abertura, pula com estrelas ao chegar na missão.
 - Tudo continua respeitando "reduzir movimento" e sem sons ou efeitos bruscos.
 
+## Visual Duolingo: herói em vetor e cartoon (27/12)
+
+- Saiu o pixel art e o 3D pré-renderizado do herói. O herói agora é **desenhado em vetor e articulado** (ombro, cotovelo, quadril, pescoço), como os personagens do Duolingo. Assim ele faz qualquer gesto das tarefas e fica nítido em qualquer tela.
+- **Estilo cartoon**: cabeça e olhos grandes, pálpebras, sobrancelhas que mostram a emoção, nariz, boca com dentes e língua, mãos de luvinha, cabelo com brilho. 9 expressões (sorriso, animado, muito feliz, surpreso, concentrado, orgulhoso, uau, tranquilo, chateado).
+- **Animações de desenho animado**: o corpo amassa antes de pular e estica no ar; acena com a mão aberta; olha em volta e às vezes pisca duas vezes. O cabelo e a capa balançam um pouco atrasados. Com "reduzir movimento", fica parado na pose.
+- No pulo de comemorar, os braços abrem em "V": com a cabeça grande, braço reto para cima ficaria escondido atrás dela.
+- **Meu herói**: a criança escolhe pele, cabelo, cor do cabelo, camiseta, capa e óculos. O mesmo herói aparece em todas as telas.
+- **Folha do herói** na vitrine (/vitrine?heroi=1), para aprovar o estilo antes de mexer nas telas.
+- As 27 cenas das tarefas (9 tarefas × 3 passos) foram refeitas com o herói em vetor segurando os objetos.
+- **Tarefa**: tela clara; os cartões de pôr em ordem têm o **desenho do passo** (dá para fazer sem saber ler). Errou: aparece uma dica calma acima dos cartões e o cartão certo brilha de leve. Acertou tudo: painel verde embaixo, com o herói comemorando.
+- O topo da lição (casa e tarefa) ficou claro, com a barra de progresso verde. Os 8 jogos continuam no visual escuro até a rodada deles.
+
+## Idiomas (27/12)
+
+- O modo criança fala **português, inglês e espanhol**. A escolha fica nas **bandeiras** da abertura do app e no Perfil.
+- A bandeira vem sempre junto do nome do idioma, porque bandeira é de país e não de língua. Espanhol usa a bandeira da Espanha e a voz da Espanha (dá para trocar para a América Latina depois).
+- Já traduzido: abertura, início da criança, dias seguidos, casa, tarefas (nome, dica e passos), fim da lição, Meu herói, pausa e respiração. A narração fala na língua escolhida.
+- Ainda em português: os 8 jogos (com a voz em português, para não ficar uma voz em inglês lendo texto em português) e a área dos adultos. Entram na rodada dos jogos.
+
 ## Preciso de pausa (15/10)
 
 - A pausa fica **dentro da lição**: um botão "pausa" sempre visível no topo, ao lado do progresso.
@@ -120,4 +139,5 @@ O status de cada módulo (bem / em evolução / precisa reforço) compara **a cr
 - Mostrar ao profissional o nível atual de cada jogo (hoje fica só no app da criança e na nuvem).
 - Vídeo gravado das tarefas (hoje é a animação com o herói; se entrar vídeo, ele substitui o palco).
 - Mais objetos para explorar na casa.
-- Refazer as cenas dos passos das tarefas com o herói 3D.
+- Traduzir os 8 jogos e a área dos adultos.
+- Espanhol da Espanha ou da América Latina (voz e palavras).

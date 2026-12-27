@@ -79,7 +79,8 @@ Todos os números ficam em `src/jogos/regras.ts`. Para ajustar, basta mudar ali.
 - Toque mínimo de 44 pontos. As cartas e peças são bem maiores.
 - Todo botão só com ícone tem `accessibilityLabel`.
 - Texto curto e em fonte grande. Crianças de 4 a 6 anos muitas vezes ainda não leem, por isso a instrução também é falada.
-- Pontinhos de rodada no topo do jogo, e blocos de progresso da lição no topo da tela.
+- Pontinhos de rodada no topo do jogo. Na casa e na tarefa, o topo é claro com uma **barra verde arredondada** (como no Duolingo); nos jogos ainda são os blocos.
+- **Idiomas:** o modo criança fala português, inglês e espanhol (bandeiras na abertura e no Perfil). Textos em `src/i18n/textos.ts`, tarefas e objetos da casa em `src/i18n/catalogo.ts`.
 - **Quebra-cabeça:** arrastar ou tocar. A criança pode tocar na peça e depois no lugar, para quem tem dificuldade de arrastar.
 
 ## 4. Identidade visual
@@ -87,7 +88,17 @@ Todos os números ficam em `src/jogos/regras.ts`. Para ajustar, basta mudar ali.
 - Pixel art com contorno escuro e brilho, enviada pelo Guilherme (a escova foi redesenhada no mesmo estilo). Ficam em `assets/sprites/`, em PNG 384×384 com fundo transparente.
 - São 29 objetos do dia a dia, os mesmos em todos os jogos. A escova da Memória é a mesma da Associação e do Nomear: ver o mesmo desenho em contextos diferentes ajuda a generalizar.
 - 12 objetos têm também uma **versão de outra cor** (maçã verde, carro azul, árvore de outono...), usada nas diferenças "sutis".
-- Cores fortes só no que importa. Fundo da lição escuro e calmo.
+- Cores fortes só no que importa. Fundo da lição escuro e calmo nos jogos; claro (branco, estilo Duolingo) na casa, na tarefa, no início e no fim.
+
+### O herói (cartoon, em vetor)
+
+- Desenhado em vetor e **articulado**: cada parte gira na sua articulação (ombro, cotovelo, quadril, pescoço). Arquivo `src/heroi/HeroiVetor.tsx`.
+- Cabeça e olhos grandes, pálpebras, sobrancelhas grossas, nariz pequeno, bochechas, mãos de luvinha (aberta quando acena), cabelo com um risco de brilho. A mão tem um contorno suave para aparecer quando passa na frente do rosto.
+- **9 expressões**: sorriso, animado, muito feliz, surpreso, concentrado (com a pontinha da língua), orgulhoso, uau, tranquilo e chateado.
+- **Ações**: parado (respira, pisca, olha em volta), andar (quica a cada passo), acenar (prepara, levanta o braço com molinha e balança a mão), comemorar (amassa, pula esticado, encolhe as pernas, amassa ao cair) e pose (vai com molinha até a posição do gesto da tarefa).
+- O cabelo e a capa balançam um pouco atrasados, como tecido.
+- **Meu herói** (`src/app/meu-heroi.tsx`): pele, cabelo (5 cortes), cor do cabelo, camiseta, capa e óculos.
+- **Folha do herói** na vitrine: `/vitrine?heroi=1` (vistas, expressões, ações e variações).
 
 ### Linguagem de movimento ("animações sólidas")
 
@@ -146,14 +157,11 @@ Valores em `FISICA` e no nível de cada jogo, em `src/jogos/regras.ts`:
   3. Rode `npm test`: o teste avisa se faltar arquivo ou registro.
   4. Confira na Vitrine.
 - **Sons:** `assets/sons/*.wav`, mono, 22 kHz, menos de 0,5 s, pico baixo (cerca de −18 dB).
-- **Herói em pixel art** (usado nas cenas das tarefas): `scripts/desenhar_heroi.py` desenha o herói 16×20 e o adulto sem capa. Os quadros vão para `src/casa/heroi.ts`.
-- **Casa, herói 3D e animações 3D:** ficam em `scripts/casa3d/`. Os modelos são feitos com three.js (`www/casa3d.js` e `www/heroi3d.js`) e "fotografados" num navegador sem tela. `python scripts/casa3d/gerar_tudo.py` gera:
-  - o fundo da casa, uma imagem por móvel e a grade de caminhada, mais `src/casa/casaIso.ts`;
-  - a folha de quadros do herói 3D;
-  - as animações `oi` e `festa` e as estrelas, em `assets/3d/`.
+- **Herói:** é desenhado no próprio código, em vetor (`src/heroi/HeroiVetor.tsx`). Não tem imagem para gerar: mudou o desenho, ele muda em todas as telas.
+- **Casa:** fica em `scripts/casa3d/`. O modelo é feito com three.js (`www/casa3d.js`) e "fotografado" num navegador sem tela. `python scripts/casa3d/gerar_tudo.py` gera o fundo da casa, uma imagem por móvel e a grade de caminhada, mais `src/casa/casaIso.ts`.
 
-  Mudou um móvel de lugar? Edite `OBJETOS` em `casa3d.js`, rode o script e depois `npm test`.
-- **Por que 3D pré-renderizado:** fica com cara de 3D, mas no app são só imagens (WebP, cerca de 1 MB no total). Roda liso em celular simples, não gasta bateria com motor 3D e funciona igual no iPhone, no Android e na web.
+  Mudou um móvel de lugar? Edite `OBJETOS` em `casa3d.js`, rode o script e depois `npm test`. Um móvel novo também precisa do nome em inglês e espanhol em `src/i18n/catalogo.ts` (o teste avisa).
+- **Por que a casa é 3D pré-renderizado:** fica com cara de 3D, mas no app são só imagens (WebP, cerca de 1 MB no total). Roda liso em celular simples, não gasta bateria com motor 3D e funciona igual no iPhone, no Android e na web.
 - **Vídeos das tarefas:** a animação com o herói e os objetos já é a versão do app. Se um dia entrar vídeo gravado, ele substitui o palco sem mudar a regra (assistir e depois pôr em ordem).
 
 ---
@@ -177,7 +185,7 @@ A casa é um **jogo de verdade**: uma maquete isométrica em 3D renderizado, num
 ### Abertura do jogo
 - No começo da lição, a câmera mostra **a ilha inteira flutuando** e um cartão com **as missões do dia aparecendo uma a uma**. É a sequência visual da rotina: a criança vê o que vem antes de começar.
 - Depois de 2 s, a câmera chega no herói, que acena. Tocar em qualquer lugar pula a abertura.
-- Com "reduzir movimento": sem zoom; o cartão fica parado com o botão "Começar".
+- O cartão é branco, com o herói acenando em cima e o botão verde "Começar". Com "reduzir movimento": sem zoom e o herói parado.
 
 ### Como funciona
 - **Tocar para andar:** tocar no chão ou num móvel faz o herói andar até lá pelo caminho mais curto, sem atravessar paredes nem móveis (3,2 quadradinhos por segundo). Uma marca branca abre no chão onde ele vai parar. Tocar de novo no meio do caminho muda o rumo sem "teleporte".
@@ -188,7 +196,7 @@ A casa é um **jogo de verdade**: uma maquete isométrica em 3D renderizado, num
   - anel dourado no chão (mesmo significado da dica dos jogos);
   - seta dourada na borda da tela quando ela está fora de vista.
 - **Topo:** a fileira das missões do dia, com ✓ nas feitas, a de agora em destaque e as próximas apagadinhas.
-- **Painel de missão:** "MISSÃO 2 DE 7", o nome, a dica e o botão "Ir até lá".
+- **Painel de missão** (cartão branco): "MISSÃO 2 DE 7", o nome, a dica e o botão verde "Ir até lá".
 - **Chegada:** o herói pula de alegria, saem estrelas e a tarefa abre.
 - **Coisas vivas:** nuvens passando, "z" do gato dormindo no sofá, poeirinha dos passos, o herói "respirando" quando está parado.
 - **Explorar:** tocar em qualquer móvel faz ele dar um pulinho; o herói vai até lá e o app mostra e fala o nome. As missões de depois dizem "depois"; as feitas, "Já fez!".
@@ -198,13 +206,16 @@ A casa é um **jogo de verdade**: uma maquete isométrica em 3D renderizado, num
 
 ### Telas com animação
 - **Boas-vindas** (depois do cadastro): o **logo se monta**. As peças do anel voam e se encaixam, o arco entra girando, a estrela cai girando, quica e solta faíscas, brilhos piscam, e depois o logo fica flutuando. É vetor (nítido em qualquer tela); com "reduzir movimento", aparece parado.
-- **Início da criança:** o herói 3D acenando numa plataforma.
-- **Fim da lição:** o herói 3D pulando com estrelas.
-- **Dias seguidos:** a semana em estrelas 3D (dourada = feito, clarinha = ainda não, anel = hoje).
+- **Início da criança:** céu claro, o herói da criança acenando num morrinho verde, o cartão dos dias seguidos e o PLAY verde.
+- **Fim da lição:** confete calmo (uma vez só), o herói comemorando e depois acenando, a estrela do dia entrando na semana e as carinhas de "Como você se sentiu hoje?".
+- **Dias seguidos:** estrela laranja com o número embaixo e a semana em bolinhas (laranja com ✓ = feito, anel "respirando" = hoje).
 
 ### A tarefa (assistir e pôr em ordem)
 - Cada tarefa tem **3 passos animados** com o herói e os objetos do app (`src/casa/coreografias.ts`). Cada passo tem **um gesto que sempre se repete igual**: a escova esfrega na boca, o copo inclina, a camiseta voa para a gaveta, a colher vai do prato à boca devagar, a água gira no vaso.
-- Cada passo dura 2,6 s (o gesto acontece e fica um pouco parado), com o número e o nome do passo.
+- Cada passo dura 2,6 s (o gesto acontece e fica um pouco parado), com o número e o nome do passo. O botão azul de som lê os passos de novo.
+- **Pôr em ordem:** os cartões têm o **desenho do passo** e o nome (dá para fazer sem saber ler). O lugar da vez fica azul. Ao acertar, o cartão encaixa com uma molinha e fica verde com ✓.
+- **Errou:** uma faixa amarela calma aparece acima dos cartões ("Quase! O que o herói fez primeiro?") com o botão de ver de novo, e o cartão certo brilha de leve em azul. Nada treme, nada fica vermelho.
+- **Acertou tudo:** painel verde embaixo, com o herói comemorando e o botão "Continuar".
 - Detalhes que ajudam a associar: no "Vestir" a camiseta verde vai para o corpo e o herói passa a usar a camiseta verde; no "Se comunicar" aparece um adulto (o mesmo desenho, maior e sem capa) e um coração entre os dois.
 - **Reduzir movimento:** a animação vira uma **tirinha parada de 3 quadros** (como uma sequência visual de rotina), com o número e o nome de cada passo.
 
@@ -213,6 +224,9 @@ A casa é um **jogo de verdade**: uma maquete isométrica em 3D renderizado, num
 - `src/casa/mundo.ts`: caminho, toque na tela, quem fica na frente de quem (puro, com testes).
 - `src/casa/JogoCasa.tsx`: o jogo da casa: câmera, toque e arrasto, caminhada, abertura, missões, balões, efeitos.
 - `src/components/LogoAnimado.tsx`: a animação do logo nas boas-vindas.
-- `src/components/Anim3D.tsx` e `src/components/Ofensiva.tsx`: animações 3D e dias seguidos.
+- `src/heroi/HeroiVetor.tsx`, `src/heroi/aparencia.ts` e `src/heroi/objetos.tsx`: o herói, as opções de aparência e os objetos que ele segura.
+- `src/components/Ofensiva.tsx`: dias seguidos.
+- `src/app/licao/tarefa.tsx`: a tela da tarefa.
+- `src/i18n/`: idiomas (textos, tarefas traduzidas, objetos da casa).
 - `src/casa/coreografias.ts` e `src/casa/CenaTarefa.tsx`: os passos animados de cada tarefa.
 - Tempos (velocidade, dica de 6 s, duração do passo) ficam no topo de cada arquivo, com o porquê.

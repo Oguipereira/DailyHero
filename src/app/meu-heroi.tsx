@@ -5,20 +5,23 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BotaoDuo } from '@/components/BotaoDuo';
-import { CABELOS, CORES_CABELO, NOMES_CABELO, PELES, ROUPAS, type Aparencia } from '@/heroi/aparencia';
+import { CABELOS, CORES_CABELO, PELES, ROUPAS, type Aparencia } from '@/heroi/aparencia';
 import { HeroiVetor, type Acao } from '@/heroi/HeroiVetor';
+import { cabeloNoIdioma, corNoIdioma } from '@/i18n/catalogo';
+import type { Chave } from '@/i18n/textos';
+import { useIdioma } from '@/i18n/useIdioma';
 import { useNarracao } from '@/jogos/kit';
 import { useApp } from '@/state/AppState';
 import { duo, fontes, TOQUE_MINIMO } from '@/theme/tokens';
 
 type Aba = 'pele' | 'cabelo' | 'corCabelo' | 'camisa' | 'capa' | 'oculos';
-const ABAS: { id: Aba; nome: string; icone: ComponentProps<typeof Ionicons>['name'] }[] = [
-  { id: 'pele', nome: 'Pele', icone: 'color-palette' },
-  { id: 'cabelo', nome: 'Cabelo', icone: 'cut' },
-  { id: 'corCabelo', nome: 'Cor do cabelo', icone: 'brush' },
-  { id: 'camisa', nome: 'Camiseta', icone: 'shirt' },
-  { id: 'capa', nome: 'Capa', icone: 'flash' },
-  { id: 'oculos', nome: 'Óculos', icone: 'glasses' },
+const ABAS: { id: Aba; nome: Chave; icone: ComponentProps<typeof Ionicons>['name'] }[] = [
+  { id: 'pele', nome: 'abaPele', icone: 'color-palette' },
+  { id: 'cabelo', nome: 'abaCabelo', icone: 'cut' },
+  { id: 'corCabelo', nome: 'abaCorCabelo', icone: 'brush' },
+  { id: 'camisa', nome: 'abaCamiseta', icone: 'shirt' },
+  { id: 'capa', nome: 'abaCapa', icone: 'flash' },
+  { id: 'oculos', nome: 'abaOculos', icone: 'glasses' },
 ];
 
 /**
@@ -27,7 +30,8 @@ const ABAS: { id: Aba; nome: string; icone: ComponentProps<typeof Ionicons>['nam
  */
 export default function MeuHeroi() {
   const app = useApp();
-  const falar = useNarracao();
+  const falar = useNarracao(true);
+  const { t: tr, idioma } = useIdioma();
   const [aba, setAba] = useState<Aba>('pele');
   const [acao, setAcao] = useState<Acao>('acenar');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -40,7 +44,7 @@ export default function MeuHeroi() {
   };
   useEffect(() => {
     reagir('acenar', 1800);
-    falar('Monte o seu herói!');
+    falar(tr('monteHeroi'));
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
@@ -55,7 +59,7 @@ export default function MeuHeroi() {
     switch (aba) {
       case 'pele':
         return (Object.keys(PELES) as (keyof typeof PELES)[]).map((p, i) => (
-          <Bolinha key={p} cor={PELES[p]} ativa={a.pele === p} rotulo={`Tom de pele ${i + 1}`} onPress={() => escolher({ pele: p })} />
+          <Bolinha key={p} cor={PELES[p]} ativa={a.pele === p} rotulo={tr('tomPele', { n: i + 1 })} onPress={() => escolher({ pele: p })} />
         ));
       case 'cabelo':
         return CABELOS.map((c) => (
@@ -64,17 +68,17 @@ export default function MeuHeroi() {
             onPress={() => escolher({ cabelo: c })}
             accessibilityRole="radio"
             accessibilityState={{ selected: a.cabelo === c }}
-            accessibilityLabel={`Cabelo ${NOMES_CABELO[c]}`}
+            accessibilityLabel={tr('cabeloRotulo', { nome: cabeloNoIdioma(c, idioma).toLowerCase() })}
             style={[styles.cartaCabelo, a.cabelo === c && styles.cartaAtiva]}>
             <View style={{ height: 60, overflow: 'hidden', alignItems: 'center' }}>
-              <HeroiVetor aparencia={{ ...a, cabelo: c }} tamanho={64} acao="pose" />
+              <HeroiVetor aparencia={{ ...a, cabelo: c }} tamanho={64} acao="pose" congelado />
             </View>
-            <Text style={styles.cartaTxt}>{NOMES_CABELO[c]}</Text>
+            <Text style={styles.cartaTxt}>{cabeloNoIdioma(c, idioma)}</Text>
           </Pressable>
         ));
       case 'corCabelo':
         return (Object.keys(CORES_CABELO) as (keyof typeof CORES_CABELO)[]).map((c) => (
-          <Bolinha key={c} cor={CORES_CABELO[c]} ativa={a.corCabelo === c} rotulo={`Cabelo ${c}`} onPress={() => escolher({ corCabelo: c })} />
+          <Bolinha key={c} cor={CORES_CABELO[c]} ativa={a.corCabelo === c} rotulo={tr('cabeloRotulo', { nome: corNoIdioma(c, idioma) })} onPress={() => escolher({ corCabelo: c })} />
         ));
       case 'camisa':
       case 'capa':
@@ -84,7 +88,7 @@ export default function MeuHeroi() {
             cor={ROUPAS[c][0]}
             sombra={ROUPAS[c][1]}
             ativa={a[aba] === c}
-            rotulo={`${aba === 'capa' ? 'Capa' : 'Camiseta'} ${c}`}
+            rotulo={`${tr(aba === 'capa' ? 'abaCapa' : 'abaCamiseta')} ${corNoIdioma(c, idioma)}`}
             onPress={() => escolher(aba === 'capa' ? { capa: c } : { camisa: c })}
           />
         ));
@@ -95,9 +99,10 @@ export default function MeuHeroi() {
             onPress={() => escolher({ oculos: o })}
             accessibilityRole="radio"
             accessibilityState={{ selected: a.oculos === o }}
+            accessibilityLabel={o ? tr('comOculos') : tr('semOculos')}
             style={[styles.cartaCabelo, a.oculos === o && styles.cartaAtiva]}>
             <Ionicons name={o ? 'glasses' : 'close-circle-outline'} size={34} color={o ? duo.tinta : duo.cinzaEscuro} />
-            <Text style={styles.cartaTxt}>{o ? 'Com óculos' : 'Sem óculos'}</Text>
+            <Text style={styles.cartaTxt}>{o ? tr('comOculos') : tr('semOculos')}</Text>
           </Pressable>
         ));
     }
@@ -106,14 +111,14 @@ export default function MeuHeroi() {
   return (
     <SafeAreaView style={styles.raiz}>
       <View style={styles.topo}>
-        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Voltar" style={styles.voltar}>
+        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={tr('voltar')} style={styles.voltar}>
           <Ionicons name="close" size={28} color={duo.cinzaEscuro} />
         </Pressable>
-        <Text style={styles.titulo}>Meu herói</Text>
+        <Text style={styles.titulo}>{tr('meuHeroi')}</Text>
         <View style={{ width: TOQUE_MINIMO }} />
       </View>
 
-      <Pressable onPress={() => reagir('acenar', 1600)} accessibilityRole="button" accessibilityLabel="Seu herói. Toque para ele acenar." style={styles.palco}>
+      <Pressable onPress={() => reagir('acenar', 1600)} accessibilityRole="button" accessibilityLabel={tr('heroiNaTela')} style={styles.palco}>
         <View style={styles.circulo} />
         <HeroiVetor aparencia={a} tamanho={170} acao={acao} />
       </Pressable>
@@ -127,7 +132,7 @@ export default function MeuHeroi() {
             accessibilityState={{ selected: aba === t.id }}
             style={[styles.aba, aba === t.id && styles.abaAtiva]}>
             <Ionicons name={t.icone} size={18} color={aba === t.id ? duo.azul : duo.tintaSuave} />
-            <Text style={[styles.abaTxt, aba === t.id && { color: duo.azul }]}>{t.nome}</Text>
+            <Text style={[styles.abaTxt, aba === t.id && { color: duo.azul }]}>{tr(t.nome)}</Text>
           </Pressable>
         ))}
       </ScrollView>
@@ -135,7 +140,7 @@ export default function MeuHeroi() {
       <View style={styles.opcoes}>{opcoes()}</View>
 
       <View style={{ flex: 1 }} />
-      <BotaoDuo titulo="Pronto!" onPress={() => router.back()} />
+      <BotaoDuo titulo={tr('pronto')} onPress={() => router.back()} />
     </SafeAreaView>
   );
 }
