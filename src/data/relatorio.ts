@@ -1,5 +1,5 @@
-import type { Licao, Registro } from '@/state/AppState';
-import { diaDe, somarDias } from '@/state/AppState';
+import { diaDe, somarDias } from '@/data/datas';
+import type { Licao, Registro, Sentimento } from '@/state/AppState';
 import { modulos, type ModuloId } from '@/theme/tokens';
 
 /**
@@ -63,6 +63,64 @@ export function quedas(registros: Registro[], hoje: string) {
   });
 }
 
+/** "1 tarefa", "2 tarefas". */
+export function plural(n: number, um: string, varios: string) {
+  return `${n} ${n === 1 ? um : varios}`;
+}
+
+/**
+ * Independência: % das atividades feitas sem nenhuma ajuda, semana a semana (da mais antiga para esta).
+ * Sobe quando a criança precisa de menos dicas, mesmo que o acerto fique parecido.
+ */
+export function independencia(registros: Registro[], hoje: string, semanas = 4) {
+  const rotulos = ['há 3 sem.', 'há 2 sem.', 'sem. passada', 'esta sem.'];
+  return Array.from({ length: semanas }, (_, i) => {
+    const fim = somarDias(hoje, -7 * (semanas - 1 - i));
+    const ini = somarDias(fim, -6);
+    const lista = registros.filter((r) => r.dia >= ini && r.dia <= fim);
+    const valor = lista.length ? Math.round((100 * lista.filter((r) => r.ajudas === 0).length) / lista.length) : null;
+    return { rotulo: rotulos[rotulos.length - semanas + i] ?? `${semanas - 1 - i} sem.`, valor };
+  });
+}
+
+/**
+ * Como se sentiu × desempenho: acerto médio nos dias em que a criança disse que estava bem,
+ * mais ou menos ou chateada (no fim da lição). Só conta sentimento com pelo menos `minimo` dias.
+ */
+export function sentimentoEDesempenho(registros: Registro[], licoes: Licao[], minimo = 2) {
+  const grupos: Record<Sentimento, number[]> = { bem: [], mais: [], chateado: [] };
+  for (const l of licoes) {
+    if (!l.sentimento) continue;
+    const v = taxa(registros.filter((r) => r.dia === l.dia));
+    if (v !== null) grupos[l.sentimento].push(v);
+  }
+  return (['bem', 'mais', 'chateado'] as Sentimento[]).map((sentimento) => {
+    const vs = grupos[sentimento];
+    return { sentimento, dias: vs.length, valor: vs.length >= minimo ? Math.round(vs.reduce((s, v) => s + v, 0) / vs.length) : null };
+  });
+}
+
+export type Missao = { habito: string; vezes: number; dePrimeira: number; ajudas: number; segundos: number };
+
+/** Missões de casa nos últimos `dias` dias: a que mais trava primeiro (menos de primeira, mais ajuda). */
+export function missoesQueTravam(registros: Registro[], hoje: string, dias = 28): Missao[] {
+  const desde = somarDias(hoje, -(dias - 1));
+  const por: Record<string, Registro[]> = {};
+  for (const r of registros) {
+    if (r.dia < desde || !r.atividade.startsWith('tarefa:')) continue;
+    (por[r.atividade.slice(7)] ??= []).push(r);
+  }
+  return Object.entries(por)
+    .map(([habito, lista]) => ({
+      habito,
+      vezes: lista.length,
+      dePrimeira: Math.round((100 * lista.filter((r) => r.acertouDePrimeira).length) / lista.length),
+      ajudas: Math.round((10 * lista.reduce((s, r) => s + r.ajudas, 0)) / lista.length) / 10,
+      segundos: Math.round(lista.reduce((s, r) => s + r.segundos, 0) / lista.length),
+    }))
+    .sort((a, b) => a.dePrimeira - b.dePrimeira || b.ajudas - a.ajudas);
+}
+
 export type ResumoDia = {
   dia: string;
   tarefas: number;
@@ -117,6 +175,12 @@ export function textoParaCompartilhar(nome: string, registros: Registro[], licoe
  * Registros inventados para mostrar como o relatório fica antes da primeira lição.
  * Nunca são salvos nem enviados: a tela marca claramente "exemplo".
  */
+/** Número "aleatório" fixo (o exemplo sai sempre igual). */
+function sorteio(a: number, b: number) {
+  const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
 export function registrosDeExemplo(hoje: string): { registros: Registro[]; licoes: Licao[] } {
   const base: Record<ModuloId, number[]> = {
     hab: [70, 75, 72, 80, 82, 85, 88],
@@ -125,30 +189,55 @@ export function registrosDeExemplo(hoje: string): { registros: Registro[]; licoe
     ling: [45, 44, 50, 52, 48, 55, 50],
     socio: [50, 55, 52, 48, 35, 30, 28],
   };
+  // chance de fazer de primeira em cada missão de casa (umas são bem mais difíceis que outras)
+  const missoes: [string, number][] = [
+    ['arrumar', 0.45], ['dentes', 0.8], ['higiene', 0.65], ['banho', 0.55], ['comer', 0.9], ['brincar', 0.92], ['comunicar', 0.5],
+  ];
+  const jogos: Record<Exclude<ModuloId, 'hab'>, string> = { cog: 'memoria', motor: 'quebra', ling: 'nomear', socio: 'emocoes' };
   const registros: Registro[] = [];
   const licoes: Licao[] = [];
-  for (let i = 0; i < 14; i++) {
-    const dia = somarDias(hoje, i - 13);
+  const dias = 28;
+  for (let i = 0; i < dias; i++) {
+    const dia = somarDias(hoje, i - (dias - 1));
     const k = i % 7;
-    if (i === 9) continue; // um dia sem lição, como na vida real
-    (Object.keys(base) as ModuloId[]).forEach((modulo) => {
-      const acertos = Math.round(base[modulo][k] / 10) - (i < 7 ? 1 : 0);
+    if (i === 9 || i === 17) continue; // dias sem lição, como na vida real
+    const chateado = i === 12 || i === 20 || i === 25;
+    const progresso = i / dias; // a ajuda vai diminuindo com o tempo
+    missoes.forEach(([habito, p], j) => {
+      const dePrimeira = sorteio(i, j) < p + progresso * 0.2 - (chateado ? 0.3 : 0);
+      registros.push({
+        id: `ex-${i}-${habito}`,
+        dia,
+        atividade: `tarefa:${habito}`,
+        modulo: 'hab',
+        nivel: 1,
+        acertos: dePrimeira ? 1 : 0,
+        rodadas: 1,
+        acertouDePrimeira: dePrimeira,
+        tentativas: dePrimeira ? 3 : 4 + Math.floor(sorteio(j, i) * 3),
+        ajudas: dePrimeira ? 0 : 1,
+        segundos: 50 + Math.round(sorteio(i + 3, j) * 60) + (dePrimeira ? 0 : 40),
+        enviado: true,
+      });
+    });
+    (Object.keys(jogos) as Exclude<ModuloId, 'hab'>[]).forEach((modulo, j) => {
+      const acertos = Math.max(0, Math.round(base[modulo][k] / 10) - (i < dias - 7 ? 1 : 0) - (chateado ? 3 : 0));
       registros.push({
         id: `ex-${i}-${modulo}`,
         dia,
-        atividade: modulo === 'hab' ? 'tarefa:exemplo' : 'jogo:exemplo',
+        atividade: `jogo:${jogos[modulo]}`,
         modulo,
         nivel: 1,
-        acertos: Math.max(0, acertos),
+        acertos,
         rodadas: 10,
         acertouDePrimeira: acertos >= 10,
         tentativas: 12 + (k % 3),
-        ajudas: modulo === 'socio' ? 2 : k % 2,
+        ajudas: sorteio(i + 7, j) < 0.65 - progresso * 0.45 ? 1 : 0,
         segundos: 120 + 15 * k,
         enviado: true,
       });
     });
-    licoes.push({ dia, sentimento: i === 12 ? 'chateado' : i % 4 === 0 ? 'mais' : 'bem', enviado: true });
+    licoes.push({ dia, sentimento: chateado ? 'chateado' : i % 4 === 0 ? 'mais' : 'bem', enviado: true });
   }
   return { registros, licoes };
 }

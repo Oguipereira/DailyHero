@@ -28,5 +28,5 @@ const styles = StyleSheet.create({
   caixa: { alignSelf: 'stretch', minHeight: 84, paddingBottom: 6 },
   sombra: { position: 'absolute', left: 0, right: 0, top: 6, bottom: 0, borderRadius: 22, backgroundColor: duo.verdeEscuro },
   frente: { minHeight: 78, borderRadius: 22, backgroundColor: duo.verde, alignItems: 'center', justifyContent: 'center' },
-  texto: { fontFamily: fontes.titulo, fontSize: 40, letterSpacing: 4, color: duo.branco },
+  texto: { fontFamily: fontes.titulo, fontSize: 40, letterSpacing: 4, color: duo.verdeTinta },
 });

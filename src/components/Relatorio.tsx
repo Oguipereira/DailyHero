@@ -1,11 +1,26 @@
+import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
-import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { Aviso, Botao, Cartao, Segmentado, Selo, Texto, Titulo2 } from '@/components/ui';
 import { statusDoValor } from '@/data/catalogo';
-import { acertosPorDia, dataCurta, diaAposDia, evolucao, porModulo, quedas, registrosDeExemplo } from '@/data/relatorio';
+import {
+  acertosPorDia,
+  dataCurta,
+  diaAposDia,
+  evolucao,
+  independencia,
+  missoesQueTravam,
+  plural,
+  porModulo,
+  quedas,
+  registrosDeExemplo,
+  sentimentoEDesempenho,
+} from '@/data/relatorio';
+import { htmlDoRelatorio, NOME_SENTIMENTO, nomeDaMissao } from '@/data/relatorioPdf';
 import type { Licao, Observacao, Papel, Registro } from '@/state/AppState';
-import { cores, fontes, modulos, status } from '@/theme/tokens';
+import { cores, duo, fontes, modulos, status } from '@/theme/tokens';
 
 type Aba = 'relatorios' | 'observacoes' | 'dias';
 
@@ -36,7 +51,7 @@ function Grafico({ dias }: { dias: ReturnType<typeof acertosPorDia> }) {
             <View
               style={[
                 styles.coluna,
-                { height: `${d.valor ?? 0}%`, backgroundColor: i === dias.length - 1 ? cores.primaria : '#B9BBF5' },
+                { height: `${d.valor ?? 0}%`, backgroundColor: i === dias.length - 1 ? cores.primaria : duo.azul },
               ]}
             />
           </View>
@@ -66,6 +81,32 @@ export function Relatorio({ nome, hoje, registros, licoes, observacoes, quemVe, 
   const caiu = quedas(dados.registros, hoje);
   const dias = diaAposDia(dados.registros, dados.licoes);
   const obsVisiveis = observacoes.filter((o) => quemVe === 'profissional' || o.visivelFamilia);
+  const ind = independencia(dados.registros, hoje);
+  const indAgora = ind[ind.length - 1].valor;
+  const indAntes = ind.find((s) => s.valor !== null)?.valor ?? null;
+  const sent = sentimentoEDesempenho(dados.registros, dados.licoes);
+  const sentBem = sent.find((s) => s.sentimento === 'bem')?.valor ?? null;
+  const sentChateado = sent.find((s) => s.sentimento === 'chateado')?.valor ?? null;
+  const missoes = missoesQueTravam(dados.registros, hoje);
+  const [pdf, setPdf] = useState<'pronto' | 'gerando' | 'erro'>('pronto');
+
+  async function baixarPdf() {
+    setPdf('gerando');
+    try {
+      const html = htmlDoRelatorio({ nome, hoje, registros: dados.registros, licoes: dados.licoes, observacoes: obsVisiveis });
+      if (Platform.OS === 'web') {
+        await Print.printAsync({ html }); // no navegador abre a janela de imprimir, com "Salvar como PDF"
+      } else {
+        const { uri } = await Print.printToFileAsync({ html });
+        if (await Sharing.isAvailableAsync()) {
+          await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: `Relatório de ${nome}` });
+        }
+      }
+      setPdf('pronto');
+    } catch {
+      setPdf('erro');
+    }
+  }
 
   return (
     <>
@@ -121,6 +162,75 @@ export function Relatorio({ nome, hoje, registros, licoes, observacoes, quemVe, 
           {caiu.map((c) => (
             <Aviso key={c.modulo} tipo="reforco" texto={`${modulos[c.modulo].nome} caiu ${c.queda} pontos nos últimos 3 dias. Vale levar para a próxima sessão.`} />
           ))}
+
+          <Cartao>
+            <View style={styles.cabecalho}>
+              <Titulo2>Independência</Titulo2>
+              <Texto suave tamanho={12}>% feito sem ajuda</Texto>
+            </View>
+            <Barras itens={ind.map((s) => ({ chave: s.rotulo, rotulo: s.rotulo, valor: s.valor }))} cor={duo.verde} corAtual={duo.verdeEscuro} />
+            {indAgora !== null && indAntes !== null ? (
+              <Texto suave tamanho={13}>
+                {indAgora > indAntes
+                  ? `${nome} está precisando de menos ajuda: ${indAgora}% das atividades sem nenhuma dica nesta semana (eram ${indAntes}%).`
+                  : `Nesta semana, ${indAgora}% das atividades foram feitas sem ajuda (eram ${indAntes}%). Precisar de ajuda faz parte.`}
+              </Texto>
+            ) : null}
+          </Cartao>
+
+          <Cartao>
+            <Titulo2>Como se sentiu × desempenho</Titulo2>
+            <Texto suave tamanho={12}>Acerto médio nos dias em que disse, no fim da lição, que estava:</Texto>
+            {sent.map((s) => (
+              <View key={s.sentimento} style={{ gap: 6 }} accessible accessibilityLabel={`${NOME_SENTIMENTO[s.sentimento]}: ${s.valor === null ? 'poucos dias ainda' : `${s.valor}%`}, ${plural(s.dias, 'dia', 'dias')}`}>
+                <View style={styles.cabecalho}>
+                  <Text style={styles.modNome}>{NOME_SENTIMENTO[s.sentimento]}</Text>
+                  <Texto suave tamanho={12}>{`${s.valor === null ? '–' : `${s.valor}%`} · ${plural(s.dias, 'dia', 'dias')}`}</Texto>
+                </View>
+                <View style={styles.trilho}>
+                  <View style={[styles.barra, { width: `${s.valor ?? 0}%`, backgroundColor: s.sentimento === 'bem' ? duo.verde : s.sentimento === 'mais' ? duo.azul : duo.roxo }]} />
+                </View>
+              </View>
+            ))}
+            {sentBem !== null && sentChateado !== null && sentBem - sentChateado >= 10 ? (
+              <Aviso
+                tipo="info"
+                texto={`Nos dias em que ${nome} disse estar chateado, acertou ${sentChateado}% (contra ${sentBem}% nos dias bons). É uma pista para conversar na sessão, não uma regra.`}
+              />
+            ) : null}
+          </Cartao>
+
+          {missoes.length ? (
+            <Cartao>
+              <Titulo2>Missões de casa</Titulo2>
+              <Texto suave tamanho={12}>Da que mais precisa de apoio para a mais fácil (últimas 4 semanas).</Texto>
+              {missoes.map((m) => {
+                const s = m.dePrimeira < 60 ? status.reforco : m.dePrimeira >= 80 ? status.bem : status.evolucao;
+                return (
+                  <View
+                    key={m.habito}
+                    style={styles.missao}
+                    accessible
+                    accessibilityLabel={`${nomeDaMissao(m.habito)}: ${m.dePrimeira}% de primeira, ${m.ajudas} ajudas por vez, ${s.rotulo}`}>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={styles.modNome}>{nomeDaMissao(m.habito)}</Text>
+                      <Texto suave tamanho={12}>{`${m.dePrimeira}% de primeira · ${m.ajudas.toLocaleString('pt-BR')} ajuda por vez · ${Math.max(1, Math.round(m.segundos / 60))} min`}</Texto>
+                    </View>
+                    <Selo texto={m.dePrimeira < 60 ? 'Precisa de apoio' : s.rotulo} fundo={s.fundo} tinta={s.tinta} />
+                  </View>
+                );
+              })}
+            </Cartao>
+          ) : null}
+
+          <Botao
+            variante="secundario"
+            icone="document-text-outline"
+            titulo={pdf === 'gerando' ? 'Gerando o PDF...' : 'Baixar relatório em PDF'}
+            desativado={pdf === 'gerando'}
+            onPress={baixarPdf}
+          />
+          {pdf === 'erro' ? <Aviso tipo="alerta" texto="Não deu para gerar o PDF agora. Tente de novo em instantes." /> : null}
         </>
       ) : null}
 
@@ -183,7 +293,7 @@ export function Relatorio({ nome, hoje, registros, licoes, observacoes, quemVe, 
                 <Text style={styles.diaNome}>{d.dia === hoje ? 'Hoje' : dataCurta(d.dia)}</Text>
                 <Text style={[styles.diaStatus, { color: d.completa ? '#0D6650' : cores.primaria }]}>{d.completa ? 'Completa' : 'Incompleta'}</Text>
               </View>
-              <Texto suave tamanho={13}>{`${d.tarefas} tarefas · ${d.jogos} jogos${d.acertos === null ? '' : ` · ${d.acertos}% de primeira`}`}</Texto>
+              <Texto suave tamanho={13}>{`${plural(d.tarefas, 'tarefa', 'tarefas')} · ${plural(d.jogos, 'jogo', 'jogos')}${d.acertos === null ? '' : ` · ${d.acertos}% de primeira`}`}</Texto>
               <View style={styles.medidas}>
                 <Medida texto={`${d.minutos} min`} />
                 <Medida texto={`${d.tentativas} tentativas`} />
@@ -211,6 +321,30 @@ export function Pessoa({ inicial, nome, papel }: { inicial: string; nome: string
   );
 }
 
+/** Barras simples (ex.: independência semana a semana). A última é a atual, em cor mais forte. */
+function Barras({ itens, cor, corAtual }: { itens: { chave: string; rotulo: string; valor: number | null }[]; cor: string; corAtual: string }) {
+  const descricao = itens.map((d) => `${d.rotulo}: ${d.valor === null ? 'sem dados' : `${d.valor}%`}`).join(', ');
+  return (
+    <View accessible accessibilityLabel={descricao}>
+      <View style={[styles.grafico, { height: 120 }]}>
+        {itens.map((d, i) => (
+          <View key={d.chave} style={styles.colunaWrap}>
+            <Text style={styles.valor}>{d.valor === null ? '–' : `${d.valor}%`}</Text>
+            <View style={[styles.coluna, { height: `${d.valor ?? 0}%`, backgroundColor: i === itens.length - 1 ? corAtual : cor }]} />
+          </View>
+        ))}
+      </View>
+      <View style={styles.eixo}>
+        {itens.map((d) => (
+          <Text key={d.chave} style={styles.dia}>
+            {d.rotulo}
+          </Text>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 function Medida({ texto, destaque }: { texto: string; destaque?: boolean }) {
   return (
     <View style={[styles.medida, destaque && { backgroundColor: '#FCE6F1' }]}>
@@ -227,7 +361,9 @@ const styles = StyleSheet.create({
   eixo: { flexDirection: 'row', gap: 8, marginTop: 6 },
   dia: { flex: 1, textAlign: 'center', fontFamily: fontes.texto, fontSize: 11, color: cores.textoSuave },
   modNome: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.texto, flex: 1 },
-  trilho: { height: 10, borderRadius: 5, backgroundColor: '#ECECF7', overflow: 'hidden' },
+  trilho: { height: 10, borderRadius: 5, backgroundColor: cores.borda, overflow: 'hidden' },
+  cabecalho: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
+  missao: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, borderTopWidth: 1, borderTopColor: cores.borda },
   barra: { height: 10, borderRadius: 5 },
   rotulo: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.texto },
   area: { minHeight: 100, borderRadius: 14, borderWidth: 2, borderColor: cores.borda, backgroundColor: cores.superficie, padding: 12, fontFamily: fontes.texto, fontSize: 15, color: cores.texto, textAlignVertical: 'top' },

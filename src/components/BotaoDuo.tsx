@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { duo, fontes } from '@/theme/tokens';
+import { cores, duo, fontes } from '@/theme/tokens';
 
 const VARIANTES = {
-  verde: { fundo: duo.verde, sombra: duo.verdeEscuro, texto: duo.branco, borda: duo.verde },
-  azul: { fundo: duo.azul, sombra: duo.azulEscuro, texto: duo.branco, borda: duo.azul },
-  laranja: { fundo: duo.laranja, sombra: duo.laranjaEscuro, texto: duo.branco, borda: duo.laranja },
+  // texto escuro em cima das cores vivas: passa de 4,5:1 (branco ficaria abaixo de 2,5:1)
+  verde: { fundo: duo.verde, sombra: duo.verdeEscuro, texto: duo.verdeTinta, borda: duo.verde },
+  azul: { fundo: duo.azul, sombra: duo.azulEscuro, texto: duo.azulTinta, borda: duo.azul },
+  laranja: { fundo: duo.laranja, sombra: duo.laranjaEscuro, texto: duo.laranjaTinta, borda: duo.laranja },
   amarelo: { fundo: duo.amarelo, sombra: duo.amareloEscuro, texto: duo.tinta, borda: duo.amarelo },
-  branco: { fundo: duo.branco, sombra: duo.cinza, texto: duo.azul, borda: duo.cinza },
+  branco: { fundo: duo.branco, sombra: duo.cinza, texto: cores.primaria, borda: duo.cinza },
 } as const;
 
 /**

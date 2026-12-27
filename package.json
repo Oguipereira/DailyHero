@@ -20,8 +20,10 @@
     "expo-glass-effect": "~57.0.4",
     "expo-image": "~57.0.5",
     "expo-linking": "~57.0.13",
+    "expo-print": "~57.0.2",
     "expo-router": "~57.0.27",
     "expo-secure-store": "~57.0.4",
+    "expo-sharing": "~57.0.23",
     "expo-speech": "~57.0.3",
     "expo-splash-screen": "~57.0.10",
     "expo-status-bar": "~57.0.1",
@@ -53,7 +55,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "tsx --test src/jogos/*.test.ts src/casa/*.test.ts src/i18n/*.test.ts"
+    "test": "tsx --test src/jogos/*.test.ts src/casa/*.test.ts src/i18n/*.test.ts src/data/*.test.ts"
   },
   "private": true
 }

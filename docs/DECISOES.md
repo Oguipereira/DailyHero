@@ -125,6 +125,18 @@ O status de cada módulo (bem / em evolução / precisa reforço) compara **a cr
 - Já traduzido: abertura, início da criança, dias seguidos, casa, tarefas (nome, dica e passos), fim da lição, Meu herói, pausa e respiração. A narração fala na língua escolhida.
 - Ainda em português: os 8 jogos (com a voz em português, para não ficar uma voz em inglês lendo texto em português) e a área dos adultos. Entram na rodada dos jogos.
 
+## Área dos pais e do profissional: visual novo e análises (27/12)
+
+- As duas áreas passaram para o mesmo visual do modo criança: cartões com borda gordinha, títulos arredondados, botão principal verde, azul como cor de destaque.
+- **Contraste:** texto branco em verde ou azul claro não passa de 4,5:1. Os botões verdes, azuis e laranjas (inclusive o PLAY) agora têm o texto num tom bem escuro da mesma cor. O azul de destaque da área dos adultos foi escurecido (#0F6AA8) para o texto branco em cima dele passar.
+- **Análises novas no relatório** (família e profissional veem as mesmas):
+  - **Independência:** % das atividades feitas sem nenhuma ajuda, semana a semana (4 semanas).
+  - **Como se sentiu × desempenho:** acerto médio nos dias "bem", "mais ou menos" e "chateado". Só aparece com 2 dias ou mais de cada, e sempre como pista para a sessão, nunca como regra.
+  - **Missões de casa:** da que mais precisa de apoio para a mais fácil (% de primeira, ajudas por vez, tempo).
+- **Relatório em PDF** para levar ao terapeuta: no celular, abre o compartilhar; no navegador, abre a janela de imprimir com "Salvar como PDF". Diz no rodapé que não é diagnóstico.
+- O exemplo do relatório ganhou 4 semanas de dados, uma marca por missão de casa, ajuda diminuindo com o tempo e dias "chateado" mais difíceis, para dar para ver todas as análises.
+- Corrigidos: "Tasks obrigatórias" virou "Missões em casa"; "1 tarefas" virou "1 tarefa".
+
 ## Preciso de pausa (15/10)
 
 - A pausa fica **dentro da lição**: um botão "pausa" sempre visível no topo, ao lado do progresso.
@@ -140,4 +152,5 @@ O status de cada módulo (bem / em evolução / precisa reforço) compara **a cr
 - Vídeo gravado das tarefas (hoje é a animação com o herói; se entrar vídeo, ele substitui o palco).
 - Mais objetos para explorar na casa.
 - Traduzir os 8 jogos e a área dos adultos.
+- Trocar as cores soltas que ainda sobraram em algumas telas dos adultos (falar, painel do profissional) por tokens.
 - Espanhol da Espanha ou da América Latina (voz e palavras).

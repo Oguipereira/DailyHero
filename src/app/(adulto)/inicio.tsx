@@ -58,13 +58,13 @@ export default function Inicio() {
         <Text style={styles.licaoTitulo}>Dia de herói em casa</Text>
         <View style={styles.licaoItem}>
           <Text style={styles.licaoNum}>1</Text>
-          <Text style={styles.licaoItemTxt}>Tasks obrigatórias</Text>
-          <Text style={styles.licaoQtd}>{`${app.habitos.length} hábitos`}</Text>
+          <Text style={styles.licaoItemTxt}>Missões em casa</Text>
+          <Text style={styles.licaoQtd}>{app.habitos.length === 1 ? '1 missão' : `${app.habitos.length} missões`}</Text>
         </View>
         <View style={styles.licaoItem}>
           <Text style={styles.licaoNum}>2</Text>
           <Text style={styles.licaoItemTxt}>Trilha de estímulos</Text>
-          <Text style={styles.licaoQtd}>{`${trilha.length} jogos`}</Text>
+          <Text style={styles.licaoQtd}>{trilha.length === 1 ? '1 jogo' : `${trilha.length} jogos`}</Text>
         </View>
         <BotaoPlay
           onPress={() => {
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   licao: { backgroundColor: cores.primaria, borderRadius: 26, padding: 18, gap: 10 },
   licaoSobre: { fontFamily: fontes.textoForte, fontSize: 12, color: '#D9DAFF', letterSpacing: 0.5 },
   licaoTitulo: { fontFamily: fontes.titulo, fontSize: 24, color: '#FFFFFF', marginBottom: 4 },
-  licaoItem: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#5C60EA', borderRadius: 14, padding: 10 },
+  licaoItem: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: cores.primariaEscura, borderRadius: 14, padding: 10 },
   licaoNum: {
     width: 30,
     height: 30,
