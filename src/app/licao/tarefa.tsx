@@ -92,7 +92,7 @@ export default function Tarefa() {
             {[0, 1, 2].map((i) => (
               <View key={i} style={styles.quadrinho}>
                 <View>
-                  <CenaTarefa habito={habito.id} comodo={habito.comodo} passo={i} largura={(palco - 16) / 3} estatico />
+                  <CenaTarefa habito={habito.id} passo={i} largura={(palco - 16) / 3} estatico />
                   <View style={[styles.balao, styles.balaoPequeno]}>
                     <Text style={[styles.balaoNum, { fontSize: 13 }]}>{i + 1}</Text>
                   </View>
@@ -105,7 +105,7 @@ export default function Tarefa() {
       ) : (
         <View style={styles.tela} accessible accessibilityLabel={`Animação: ${habito.passos.join(', depois ')}`}>
           <View>
-            <CenaTarefa habito={habito.id} comodo={habito.comodo} passo={quadro} largura={palco} />
+            <CenaTarefa habito={habito.id} passo={quadro} largura={palco} />
             <View style={styles.balao}>
               <Text style={styles.balaoNum}>{quadro + 1}</Text>
             </View>

@@ -17,12 +17,12 @@ const CORES = {
   vermelho: '#FF6B5A', amarelo: '#FFD83D', rosa: '#F6A9C9', laranja: '#FFB21E', contorno: '#2A2550',
 };
 const PISOS = {
-  quarto: ['#E8C391', '#E2BA85', '#EDCB9C'],
-  banheiro: ['#DDF3FB', '#C6E8F5'],
-  sala: ['#F0D3A4', '#EACB97', '#F4DAB0'],
-  cozinha: ['#FFF1CF', '#FFE2A6'],
+  quarto: ['#F2C27E', '#EBB870', '#F6CC8C'],
+  banheiro: ['#E2F6FF', '#C3EBFC'],
+  sala: ['#F6D49C', '#F0CB8E', '#F9DCAA'],
+  cozinha: ['#FFF3CC', '#FFE09A'],
 };
-const PAREDES = { quarto: '#CDBDF6', banheiro: '#CFEFF9', sala: '#F6D9B0', cozinha: '#FFE9B8' };
+const PAREDES = { quarto: '#C7B3FF', banheiro: '#BFEBFF', sala: '#FFD3A1', cozinha: '#FFE38F' };
 
 function comodoDe(gx, gy) {
   if (gx >= CASA || gy >= CASA) return 'quintal';
@@ -338,7 +338,7 @@ function arvore(alt = 1.0) {
   const g = new THREE.Group();
   g.add(em(cil(0.12, 0.16, 1.0 * alt, '#9A6232', 10), 0, 0.5 * alt, 0));
   [[0, 1.25, 0, 0.62], [0.32, 1.05, 0.15, 0.45], [-0.3, 1.1, -0.1, 0.48], [0.05, 1.6, 0.05, 0.42]].forEach(([x, y, z, r], i) =>
-    g.add(em(esfera(r, i % 2 ? '#25A87E' : '#38C796', 14), x, y * alt, z)),
+    g.add(em(esfera(r, i % 2 ? '#46A302' : '#58CC02', 14), x, y * alt, z)),
   );
   return g;
 }
@@ -450,11 +450,11 @@ export function montarCasa(cena) {
   // Ilha de grama (com terra embaixo, como uma maquete flutuando)
   const M0 = -2.6, M1 = N + 0.6; // borda da ilha
   const larg = M1 - M0;
-  const terra = B(larg, 0.9, larg, '#B9875A', 0.25);
+  const terra = B(larg, 0.9, larg, '#C98A4B', 0.25);
   terra.position.set((M0 + M1) / 2, -0.55, (M0 + M1) / 2);
-  const terra2 = B(larg - 0.3, 0.5, larg - 0.3, '#9A6E48', 0.25);
+  const terra2 = B(larg - 0.3, 0.5, larg - 0.3, '#A66C35', 0.25);
   terra2.position.set((M0 + M1) / 2, -1.1, (M0 + M1) / 2);
-  const grama = B(larg + 0.04, 0.18, larg + 0.04, '#6FD39A', 0.12);
+  const grama = B(larg + 0.04, 0.18, larg + 0.04, '#7BD86C', 0.12);
   grama.position.set((M0 + M1) / 2, -0.14, (M0 + M1) / 2);
   [terra, terra2, grama].forEach((m) => (m.castShadow = false));
   fundo.add(terra, terra2, grama);
@@ -462,7 +462,7 @@ export function montarCasa(cena) {
   for (let gx = 0; gx < N; gx++)
     for (let gy = 0; gy < N; gy++) {
       if (gx < CASA && gy < CASA) continue;
-      const t = B(0.98, 0.04, 0.98, (gx + gy) % 2 ? '#7CDCA5' : '#74D79F', 0.02);
+      const t = B(0.98, 0.04, 0.98, (gx + gy) % 2 ? '#8BE07C' : '#81DB72', 0.02);
       t.position.set(gx + 0.5, -0.04, gy + 0.5);
       t.castShadow = false;
       fundo.add(t);

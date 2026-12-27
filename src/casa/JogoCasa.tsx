@@ -18,18 +18,21 @@ import Animated, {
   ZoomIn,
   type SharedValue,
 } from 'react-native-reanimated';
-import Svg, { Defs, LinearGradient, Polygon, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, Polygon, Rect, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { BotaoPixel } from '@/components/licao';
+import { BotaoDuo } from '@/components/BotaoDuo';
 import { HABITOS, type HabitoId } from '@/data/catalogo';
+import { HeroiVetor, caminhoEstrela, type Acao } from '@/heroi/HeroiVetor';
+import { Objeto } from '@/heroi/objetos';
+import type { ObjetoId } from '@/heroi/objetosIds';
 import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
-import { Sprite, useNarracao } from '@/jogos/kit';
+import { useNarracao } from '@/jogos/kit';
 import { FISICA } from '@/jogos/regras';
-import type { SpriteId } from '@/jogos/sprites';
-import { arte, cores, fontes } from '@/theme/tokens';
+import { useApp } from '@/state/AppState';
+import { arte, cores, duo, fontes } from '@/theme/tokens';
 
-import { CAMADAS, CASA_TAM, HEROI_FOLHA, IMG_FUNDO, INICIO, OBJETOS_ISO, PROJ, type ObjetoIso } from './casaIso';
+import { CAMADAS, CASA_TAM, IMG_FUNDO, INICIO, OBJETOS_ISO, PROJ, type ObjetoIso } from './casaIso';
 import {
   andavelMaisPerto,
   caminho,
@@ -48,15 +51,15 @@ import {
 // ---------------------------------------------------------------- ajustes do jogo (com o porquê)
 /** Velocidade do herói, em quadradinhos por segundo (calmo, sem demorar). */
 const VELOCIDADE = 3.2;
-/** Quadros: caminhada (8 = 2 passos), parado "respirando" (4), comemoração e aceno (6 cada). */
-const QUADRO_ANDAR_MS = 85;
-const QUADRO_PARADO_MS = 260;
-const QUADRO_FESTA_MS = 95;
+/** Quanto tempo o herói comemora ao chegar na missão, antes de abrir a tarefa. */
+const FESTA_MS = 1300;
+/** Quanto tempo ele acena no começo. */
+const ACENO_MS = 1600;
 /** Sem andar até a missão por esse tempo, aparece o caminho pontilhado (dica). */
 const DICA_CAMINHO_MS = 6000;
 const BALAO_MS = 2600;
-/** Herói um pouco maior que a escala da casa, para a criança enxergar bem. */
-const ESCALA_HEROI = 1.25;
+/** Largura do herói em quadradinhos (um pouco maior que a escala da casa, para a criança enxergar bem). */
+const HEROI_TILES = 0.95;
 const CHAO = 0.03;
 /** Altura do painel de missão (a câmera centraliza o herói na parte visível acima dele). */
 const PAINEL = 170;
@@ -66,22 +69,30 @@ const ABERTURA_ZOOM_MS = 1400;
 /** Altura do cartão das missões na abertura (a ilha fica acima dele). */
 const CARTAO_ABERTURA = 270;
 
-const ICONE_TAREFA: Partial<Record<HabitoId, SpriteId>> = {
+/** Desenho de cada missão (os mesmos objetos das tarefas). */
+export const ICONE_TAREFA: Record<HabitoId, ObjetoId> = {
   arrumar: 'camiseta',
   quarto: 'travesseiro',
   dentes: 'escova',
-  higiene: 'toalha',
+  higiene: 'vaso',
   banho: 'chuveiro',
   maos: 'sabonete',
   comer: 'prato',
   brincar: 'bola',
+  comunicar: 'balao',
 };
 
 type Alvo = { tipo: 'objeto'; obj: ObjetoIso } | { tipo: 'chao' };
 type Modo = 'parado' | 'andar' | 'festa' | 'acenar';
 type Efeito = { id: number; x: number; y: number };
 
-const LINHA_DIR: Record<Direcao, number> = { dir: 0, baixo: 1, esq: 2, cima: 3 };
+/** Como o herói aparece em cada direção da casa: de frente quando vem, de costas quando vai. */
+const VISTA: Record<Direcao, { costas: boolean; espelhar: boolean }> = {
+  dir: { costas: false, espelhar: false },
+  baixo: { costas: false, espelhar: true },
+  esq: { costas: true, espelhar: true },
+  cima: { costas: true, espelhar: false },
+};
 const centroObj = (o: ObjetoIso) => ({ x: (o.pe[0] + o.pe[2] + 1) / 2 - 0.5, z: (o.pe[1] + o.pe[3] + 1) / 2 - 0.5 });
 
 /** Posição do herói (e da abertura) entre idas e voltas da tela da tarefa. Vale enquanto o app está aberto. */
@@ -139,6 +150,7 @@ export function JogoCasa({
   aoChegarNaTarefa: (id: HabitoId) => void;
   aoTerminar: () => void;
 }) {
+  const app = useApp();
   const reduzido = useMovimentoReduzido();
   const falar = useNarracao();
   const [vp, setVp] = useState<{ w: number; h: number } | null>(null);
@@ -171,7 +183,6 @@ export function JogoCasa({
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const [modo, setModo] = useState<Modo>(abertura ? 'acenar' : 'parado');
   const [dir, setDir] = useState<Direcao>('baixo');
-  const [quadro, setQuadro] = useState(0);
   const [balao, setBalao] = useState<{ texto: string; obj: ObjetoIso; chave: number } | null>(null);
   const [parado, setParado] = useState(false);
   const [pulo, setPulo] = useState<{ id: string; chave: number } | null>(null);
@@ -190,29 +201,12 @@ export function JogoCasa({
     [],
   );
 
-  // Quadros da folha do herói, conforme o modo.
+  // O aceno e a comemoração duram um tempo e o herói volta a ficar parado.
   useEffect(() => {
-    const anim = modo === 'andar' ? HEROI_FOLHA.andar : modo === 'festa' ? HEROI_FOLHA.comemorar : modo === 'acenar' ? HEROI_FOLHA.acenar : HEROI_FOLHA.parado;
-    const n = anim[2];
-    if (reduzido) {
-      setQuadro(modo === 'festa' || modo === 'acenar' ? 2 : 0);
-      return;
-    }
-    let i = 0;
-    setQuadro(0);
-    const vezes = modo === 'festa' || modo === 'acenar' ? n * 2 : Infinity;
-    const ms = modo === 'andar' ? QUADRO_ANDAR_MS : modo === 'parado' ? QUADRO_PARADO_MS : QUADRO_FESTA_MS;
-    const id = setInterval(() => {
-      i += 1;
-      if (i >= vezes) {
-        clearInterval(id);
-        if (modo === 'acenar') setModo('parado');
-        return;
-      }
-      setQuadro(i % n);
-    }, ms);
-    return () => clearInterval(id);
-  }, [modo, reduzido]);
+    if (modo !== 'acenar') return;
+    const id = setTimeout(() => setModo((m) => (m === 'acenar' ? 'parado' : m)), ACENO_MS);
+    return () => clearTimeout(id);
+  }, [modo]);
 
   // Poeirinha dos passos enquanto anda.
   useEffect(() => {
@@ -293,7 +287,7 @@ export function JogoCasa({
         const [x, y] = paraTela(pos.x + 0.5, pos.z + 0.5, CHAO);
         setFesta({ id: Date.now(), x: x * k, y: y * k });
         falar(`Muito bem! ${h.nome}.`);
-        depois(reduzido ? 500 : QUADRO_FESTA_MS * 12 + 200, () => aoChegarNaTarefa(h.id));
+        depois(reduzido ? 500 : FESTA_MS, () => aoChegarNaTarefa(h.id));
         return;
       }
       setModo('parado');
@@ -479,16 +473,14 @@ export function JogoCasa({
     const c = camera(hx.value, hz.value, panX.value, panY.value, intro.value, vp.w, vp.h, k, boia.value);
     return { transform: [{ translateX: c.tx }, { translateY: c.ty }, { scale: c.z }] };
   });
-  const [fw, fh] = HEROI_FOLHA.quadro;
-  const kh = k * ESCALA_HEROI;
+  const tamHeroi = 2 * PROJ.X[0] * k * HEROI_TILES;
   const estiloHeroi = useAnimatedStyle(() => {
     const x = PROJ.origem[0] + hx.value * PROJ.X[0] + CHAO * PROJ.Y[0] + hz.value * PROJ.Z[0];
     const y = PROJ.origem[1] + hx.value * PROJ.X[1] + CHAO * PROJ.Y[1] + hz.value * PROJ.Z[1];
-    return { transform: [{ translateX: x * k - HEROI_FOLHA.ancora[0] * kh }, { translateY: y * k - HEROI_FOLHA.ancora[1] * kh }] };
+    return { transform: [{ translateX: x * k - tamHeroi / 2 }, { translateY: y * k - tamHeroi * 1.48 }] };
   });
-  const anim = modo === 'andar' ? HEROI_FOLHA.andar : modo === 'festa' ? HEROI_FOLHA.comemorar : modo === 'acenar' ? HEROI_FOLHA.acenar : HEROI_FOLHA.parado;
-  const linhaFolha = LINHA_DIR[dir] * 2 + anim[0];
-  const colunaFolha = anim[1] + Math.min(quadro, anim[2] - 1);
+  const acaoHeroi: Acao = modo === 'andar' ? 'andar' : modo === 'festa' ? 'comemorar' : modo === 'acenar' ? 'acenar' : 'parado';
+  const vista = modo === 'festa' || modo === 'acenar' ? VISTA.dir : VISTA[dir];
 
   const pontinhos = useMemo(() => {
     if (!parado || !objAtual || modo !== 'parado') return [];
@@ -545,20 +537,8 @@ export function JogoCasa({
                 />
               ))}
 
-              <Animated.View pointerEvents="none" style={[styles.abs, { width: fw * kh, height: fh * kh, overflow: 'hidden', zIndex: 150 }, estiloHeroi]}>
-                <Image
-                  source={HEROI_FOLHA.fonte}
-                  contentFit="fill"
-                  transition={0}
-                  accessible={false}
-                  style={{
-                    position: 'absolute',
-                    width: fw * HEROI_FOLHA.colunas * kh,
-                    height: fh * 8 * kh,
-                    left: -colunaFolha * fw * kh,
-                    top: -linhaFolha * fh * kh,
-                  }}
-                />
+              <Animated.View pointerEvents="none" style={[styles.abs, { zIndex: 150 }, estiloHeroi]}>
+                <HeroiVetor aparencia={app.aparencia} tamanho={tamHeroi} acao={acaoHeroi} costas={vista.costas} espelhar={vista.espelhar} />
               </Animated.View>
 
               {festa ? <Estrelas x={festa.x} y={festa.y} reduzido={reduzido} /> : null}
@@ -571,10 +551,9 @@ export function JogoCasa({
                     if (i === atual) return <BalaoMissao key={id} obj={o} k={k} habito={id} reduzido={reduzido} />;
                     const p = posBalao(o, k);
                     if (i < atual) return <Visto key={id} x={p.x} y={p.y + 22} />;
-                    const icone = ICONE_TAREFA[id];
                     return (
-                      <View key={id} pointerEvents="none" style={[styles.balaoPequeno, { left: p.x - 15, top: p.y + 16, zIndex: 290 }]}>
-                        {icone ? <Sprite id={icone} tam={22} /> : <Reticencias tam={22} />}
+                      <View key={id} pointerEvents="none" style={[styles.balaoPequeno, { left: p.x - 16, top: p.y + 16, zIndex: 290 }]}>
+                        <Objeto id={ICONE_TAREFA[id]} tam={24} />
                       </View>
                     );
                   })
@@ -585,7 +564,7 @@ export function JogoCasa({
                   key={balao.chave}
                   entering={reduzido ? undefined : ZoomIn.springify().damping(14)}
                   pointerEvents="none"
-                  style={[styles.balaoNome, posBalaoNome(balao.obj, k, mundoW, topoHeroi(posRef.current, kh, k))]}>
+                  style={[styles.balaoNome, posBalaoNome(balao.obj, k, mundoW, topoHeroi(posRef.current, tamHeroi, k))]}>
                   <Text style={styles.balaoNomeTxt} numberOfLines={2}>
                     {balao.texto}
                   </Text>
@@ -605,7 +584,9 @@ export function JogoCasa({
             {habitoAtual ? (
               <>
                 <View style={styles.painelTopo}>
-                  <View style={styles.painelIcone}>{ICONE_TAREFA[habitoAtual.id] ? <Sprite id={ICONE_TAREFA[habitoAtual.id]!} tam={34} /> : <Reticencias tam={30} />}</View>
+                  <View style={styles.painelIcone}>
+                    <Objeto id={ICONE_TAREFA[habitoAtual.id]} tam={38} />
+                  </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.painelSobre}>{`MISSÃO ${atual + 1} DE ${habitos.length}`}</Text>
                     <Text style={styles.painelNome} numberOfLines={1}>
@@ -614,12 +595,12 @@ export function JogoCasa({
                     <Text style={styles.painelDica} numberOfLines={2}>{`${habitoAtual.dica}.`}</Text>
                   </View>
                 </View>
-                <BotaoPixel titulo="Ir até lá" onPress={irAteMissao} />
+                <BotaoDuo titulo="Ir até lá" onPress={irAteMissao} />
               </>
             ) : (
               <>
                 <Text style={[styles.painelNome, { textAlign: 'center' }]}>Casa completa!</Text>
-                <BotaoPixel titulo="Ir para os jogos" cor={cores.primaria} tinta="#FFFFFF" onPress={aoTerminar} />
+                <BotaoDuo titulo="Ir para os jogos" cor="azul" onPress={aoTerminar} />
               </>
             )}
           </Animated.View>
@@ -640,9 +621,9 @@ function posBalaoNome(o: ObjetoIso, k: number, largura: number, topoDoHeroi: num
   const p = posBalao(o, k);
   return { left: Math.min(Math.max(4, p.x - 70), largura - 144), top: Math.max(2, Math.min(p.y + 10, topoDoHeroi - 40)) };
 }
-function topoHeroi(pos: Ponto, kh: number, k: number) {
+function topoHeroi(pos: Ponto, tamHeroi: number, k: number) {
   const [, y] = paraTela(pos.x + 0.5, pos.z + 0.5, CHAO);
-  return y * k - HEROI_FOLHA.ancora[1] * kh + 14 * kh;
+  return y * k - tamHeroi * 1.35;
 }
 
 // ---------------------------------------------------------------- peças do cenário
@@ -735,14 +716,15 @@ function BalaoMissao({ obj, k, habito, reduzido }: { obj: ObjetoIso; k: number; 
     return () => cancelAnimation(y);
   }, [reduzido, y]);
   const estilo = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
-  const icone = ICONE_TAREFA[habito];
   return (
     <Animated.View
       entering={reduzido ? undefined : ZoomIn.springify().damping(12)}
       pointerEvents="none"
       style={[styles.abs, { left: p.x - 27, top: p.y, zIndex: 300, alignItems: 'center' }]}>
       <Animated.View style={[{ alignItems: 'center' }, estilo]}>
-        <View style={styles.balaoMissao}>{icone ? <Sprite id={icone} tam={36} /> : <Reticencias tam={32} />}</View>
+        <View style={styles.balaoMissao}>
+          <Objeto id={ICONE_TAREFA[habito]} tam={38} />
+        </View>
         <View style={styles.balaoBico} />
       </Animated.View>
     </Animated.View>
@@ -812,7 +794,6 @@ function Estrelas({ x, y, reduzido }: { x: number; y: number; reduzido: boolean 
     </>
   );
 }
-const ESTRELA = require('../../assets/3d/estrela_feita.webp');
 function EstrelaFesta({ x, y, ang }: { x: number; y: number; ang: number }) {
   const t = useSharedValue(0);
   useEffect(() => {
@@ -824,7 +805,9 @@ function EstrelaFesta({ x, y, ang }: { x: number; y: number; ang: number }) {
   }));
   return (
     <Animated.View pointerEvents="none" style={[styles.abs, { left: x - 9, top: y - 9, width: 18, height: 18, zIndex: 320 }, estilo]}>
-      <Image source={ESTRELA} style={{ width: 18, height: 18 }} contentFit="contain" transition={0} accessible={false} />
+      <Svg width={18} height={18} viewBox="-10 -10 20 20">
+        <Path d={caminhoEstrela(0, 0, 9)} fill={duo.amarelo} />
+      </Svg>
     </Animated.View>
   );
 }
@@ -864,16 +847,6 @@ function Pontinho({ x, y, atraso, reduzido }: { x: number; y: number; atraso: nu
   return <Animated.View pointerEvents="none" style={[styles.pontinho, { left: x - 7, top: y - 4 }, estilo]} />;
 }
 
-function Reticencias({ tam }: { tam: number }) {
-  return (
-    <View style={{ width: tam, height: tam * 0.7, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: tam * 0.08 }}>
-      {[0, 1, 2].map((i) => (
-        <View key={i} style={{ width: tam * 0.16, height: tam * 0.16, borderRadius: tam, backgroundColor: arte.contorno }} />
-      ))}
-    </View>
-  );
-}
-
 function Visto({ x, y }: { x: number; y: number }) {
   return (
     <View pointerEvents="none" style={[styles.visto, { left: x - 12, top: y, zIndex: 290 }]}>
@@ -888,12 +861,11 @@ function Missoes({ habitos, atual }: { habitos: HabitoId[]; atual: number }) {
   return (
     <View style={styles.missoes} accessible accessibilityLabel={`Missão ${Math.min(atual + 1, habitos.length)} de ${habitos.length}`}>
       {habitos.map((id, i) => {
-        const icone = ICONE_TAREFA[id];
         const feita = i < atual;
         const agora = i === atual;
         return (
           <View key={id} style={[styles.missao, agora && styles.missaoAgora, !feita && !agora && { opacity: 0.55 }]}>
-            {icone ? <Sprite id={icone} tam={agora ? 24 : 20} /> : <Reticencias tam={agora ? 22 : 18} />}
+            <Objeto id={ICONE_TAREFA[id]} tam={agora ? 26 : 21} />
             {feita ? (
               <View style={styles.missaoVisto}>
                 <Text style={styles.missaoVistoTxt}>✓</Text>
@@ -957,16 +929,15 @@ function CartaoAbertura({ habitos, reduzido, aoComecar }: { habitos: HabitoId[];
         <Text style={styles.aberturaTitulo}>{`${habitos.length} missões em casa`}</Text>
         <View style={styles.aberturaIcones}>
           {habitos.map((id, i) => {
-            const icone = ICONE_TAREFA[id];
             return (
               <Animated.View key={id} entering={reduzido ? undefined : ZoomIn.delay(350 + i * 140).springify().damping(10)} style={styles.aberturaIcone}>
-                {icone ? <Sprite id={icone} tam={28} /> : <Reticencias tam={26} />}
+                <Objeto id={ICONE_TAREFA[id]} tam={30} />
                 <Text style={styles.aberturaNum}>{i + 1}</Text>
               </Animated.View>
             );
           })}
         </View>
-        {reduzido ? <BotaoPixel titulo="Começar" onPress={aoComecar} /> : <Text style={styles.aberturaDica}>Toque para começar</Text>}
+        {reduzido ? <BotaoDuo titulo="Começar" onPress={aoComecar} /> : <Text style={styles.aberturaDica}>Toque para começar</Text>}
       </View>
     </Animated.View>
   );

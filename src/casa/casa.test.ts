@@ -15,11 +15,12 @@ const Modulo = require('module') as { _extensions: Record<string, (m: { exports:
 Modulo._extensions['.webp'] = (m, f) => {
   m.exports = f;
 };
+Modulo._extensions['.png'] = Modulo._extensions['.webp'];
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const iso = require('./casaIso') as typeof import('./casaIso');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const mundo = require('./mundo') as typeof import('./mundo');
-const { N, OCUPADO, OBJETOS_ISO, CAMADAS, INICIO, HEROI_FOLHA } = iso;
+const { N, OCUPADO, OBJETOS_ISO, CAMADAS, INICIO } = iso;
 const { andavel, caminho, passa, trechos, comodoDe, paraTela, doChao, objetoNoPonto, naFrenteDoHeroi } = mundo;
 
 test('grade: tamanho certo e herói começa em lugar andável', () => {
@@ -104,32 +105,31 @@ test('profundidade: herói atrás da parede baixa fica escondido por ela; na fre
   assert.deepEqual([...CAMADAS.map((c) => c.ordem)].sort((a, b) => a - b), CAMADAS.map((_, i) => i));
 });
 
-test('folha do herói: 4 direções e cada animação cabe na sua faixa de quadros', () => {
-  assert.equal(HEROI_FOLHA.linhas.length, 4);
-  for (const a of [HEROI_FOLHA.parado, HEROI_FOLHA.andar, HEROI_FOLHA.comemorar, HEROI_FOLHA.acenar]) {
-    assert.ok(a[0] === 0 || a[0] === 1, 'faixa 0 ou 1');
-    assert.ok(a[1] + a[2] <= HEROI_FOLHA.colunas, 'não passa do fim da faixa');
-  }
-});
-
-test('coreografias: 3 passos por tarefa, tudo dentro do palco e com objetos que existem', async () => {
-  const { COREOGRAFIAS, PALCO_A, PALCO_L, posicaoFinal } = await import('./coreografias');
-  const { SPRITE_IDS } = await import('../jogos/sprites');
+test('coreografias: 3 passos por tarefa, objetos que existem, tudo dentro do palco e com gesto', async () => {
+  const { COREOGRAFIAS, PALCO_A, PALCO_L, inicioDoAtor, posicaoFinal, maoNoPalco } = await import('./coreografias');
+  const { OBJETO_IDS } = await import('../heroi/objetosIds');
   for (const h of HABITOS) {
     const cenas = COREOGRAFIAS[h.id];
     assert.equal(cenas.length, 3, `${h.id}: precisa de 3 passos`);
     cenas.forEach((c, i) => {
-      assert.ok(c.atores.length > 0 || c.heroi.de !== undefined || c.adulto, `${h.id} passo ${i + 1}: palco vazio`);
-      for (const a of c.atores) {
-        if ('sprite' in a.coisa) assert.ok((SPRITE_IDS as readonly string[]).includes(a.coisa.sprite), `${h.id}: sprite ${a.coisa.sprite} não existe`);
-        for (const p of [{ x: a.x, y: a.y }, posicaoFinal(a)]) {
-          assert.ok(p.x - a.tam / 2 >= -2 && p.x + a.tam / 2 <= PALCO_L + 2, `${h.id} passo ${i + 1}: sai do palco na horizontal`);
-          assert.ok(p.y - a.tam / 2 >= -2 && p.y + a.tam / 2 <= PALCO_A + 4, `${h.id} passo ${i + 1}: sai do palco na vertical`);
+      const nome = `${h.id} passo ${i + 1}`;
+      for (const a of [...c.moveis, ...c.atores]) {
+        assert.ok((OBJETO_IDS as readonly string[]).includes(a.id), `${nome}: objeto ${a.id} não existe`);
+        for (const p of [inicioDoAtor(a, c.heroi), posicaoFinal(a, c.heroi)]) {
+          assert.ok(p.x >= -4 && p.x <= PALCO_L + 4 && p.y >= -4 && p.y <= PALCO_A + 4, `${nome}: ${a.id} sai do palco`);
         }
       }
-      const temMovimento =
-        c.heroi.de !== undefined || c.atores.some((a) => a.mov && a.mov.tipo !== 'parado') || c.atores.some((a) => 'desenho' in a.coisa && a.coisa.desenho === 'gotas');
-      assert.ok(temMovimento, `${h.id} passo ${i + 1}: falta o gesto do passo`);
+      for (const lado of ['maoD', 'maoE'] as const) {
+        const m = maoNoPalco(c.heroi, lado);
+        assert.ok(m.x > 0 && m.x < PALCO_L && m.y > 0 && m.y < PALCO_A, `${nome}: a mão sai do palco`);
+      }
+      // Todo passo tem um gesto: o herói anda, oscila, faz pose com objeto, ou algo no palco se mexe.
+      const gesto = c.heroi.de !== undefined || !!c.heroi.oscila || !!c.heroi.maoD || !!c.heroi.pose || c.atores.some((a) => !!a.mov);
+      assert.ok(gesto, `${nome}: falta o gesto do passo`);
     });
   }
+  // a escova vai até a boca no "Escovar" (perto da cabeça do herói)
+  const escovar = COREOGRAFIAS.dentes[1].heroi;
+  const mao = maoNoPalco(escovar, 'maoD');
+  assert.ok(Math.abs(mao.x - escovar.x) < 12 && mao.y < 70, 'a mão do Escovar fica na boca');
 });

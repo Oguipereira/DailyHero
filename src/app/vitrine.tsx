@@ -172,14 +172,14 @@ function VitrineTarefas({ inicial, tirinhaInicial }: { inicial: HabitoId; tirinh
             <View style={{ flexDirection: 'row', gap: 6 }}>
               {[0, 1, 2].map((i) => (
                 <View key={i} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
-                  <CenaTarefa habito={id} comodo={habito.comodo} passo={i} largura={(largura - 12) / 3} estatico />
+                  <CenaTarefa habito={id} passo={i} largura={(largura - 12) / 3} estatico />
                   <Text style={styles.celulaTxt}>{`${i + 1}. ${habito.passos[i]}`}</Text>
                 </View>
               ))}
             </View>
           ) : (
             <View style={{ gap: 6, alignItems: 'center' }}>
-              <CenaTarefa habito={id} comodo={habito.comodo} passo={passo} largura={largura} />
+              <CenaTarefa habito={id} passo={passo} largura={largura} />
               <Text style={styles.nome}>{`${passo + 1}. ${habito.passos[passo]}`}</Text>
             </View>
           )
