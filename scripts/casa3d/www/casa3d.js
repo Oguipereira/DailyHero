@@ -381,7 +381,8 @@ export const OBJETOS = [
   { id: 'estanteLivros', criar: estanteLivros, em: [3, 5], pe: [3, 5, 4, 5], nome: 'Livros', chegada: [3, 6] },
   { id: 'planta', criar: planta, em: [0, 9], pe: [0, 9, 0, 9], nome: 'Planta', chegada: [1, 9] },
   { id: 'carrinho', criar: carrinho, em: [3.5, 8.5], pe: [3, 8, 3, 8], nome: 'Carrinho', chegada: [2, 8], rot: 0.6 },
-  { id: 'geladeira', criar: geladeira, em: [5, 5], pe: [5, 5, 5, 5], nome: 'Geladeira', chegada: [5, 6] },
+  // (fora do canto x=5 / z=5: o pilar desse cruzamento "entrava" na geladeira no desenho)
+  { id: 'geladeira', criar: geladeira, em: [6, 5], pe: [6, 5, 6, 5], nome: 'Geladeira', chegada: [6, 6] },
   { id: 'bancada', criar: bancada, em: [8, 5], pe: [8, 5, 9, 5], nome: 'Pia da cozinha', tarefa: 'maos', chegada: [8, 6] },
   { id: 'mesa', criar: mesa, em: [7, 7], pe: [7, 7, 8, 8], nome: 'Mesa', tarefa: 'comer', chegada: [6, 8] },
   // quintal
