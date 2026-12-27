@@ -5,15 +5,15 @@ D = 'saida_casa'
 dest = f'{APP}/assets/casa/iso'
 os.makedirs(dest, exist_ok=True)
 for f in os.listdir(dest): os.remove(f'{dest}/{f}')
-casa = json.load(open(f'{D}/casa.json')); heroi = json.load(open(f'{D}/heroi.json'))
-shutil.copy(f'{D}/casa_fundo.webp', dest); shutil.copy(f'{D}/heroi_folha.webp', dest)
+casa = json.load(open(f'{D}/casa.json'))
+shutil.copy(f'{D}/casa_fundo.webp', dest)
 for c in casa['camadas']: shutil.copy(f"{D}/camada_{c['id']}.webp", dest)
 r = lambda v: round(v, 3)
 P = casa['projecao']
 linhas = []
 w = linhas.append
 w('/**')
-w(' * Casa isométrica (maquete 3D renderizada) e herói 3D. ARQUIVO GERADO: não edite à mão.')
+w(' * Casa isométrica (maquete 3D renderizada em cores chapadas). ARQUIVO GERADO: não edite à mão.')
 w(' * Para mudar a casa ou o herói: edite os modelos em scripts/casa3d/www/ e rode `python scripts/casa3d/gerar_tudo.py`')
 w(' * (ver docs/GAMIFICACAO.md, seção 10).')
 w(' */')
@@ -58,18 +58,5 @@ for o in casa['objetos']:
     w(f"    mascara: [{', '.join(repr(l) for l in o['mascara'])}] }},")
 w('];')
 w('')
-w('/**')
-w(' * Folha de quadros do herói 3D. Cada direção ocupa 2 linhas (faixas) de 12 quadros.')
-w(' * Cada animação: [faixa, primeira coluna, quantos quadros]; linha na folha = direção * 2 + faixa.')
-w(' */')
-w('export const HEROI_FOLHA = {')
-w("  fonte: require('../../assets/casa/iso/heroi_folha.webp'),")
-w(f"  quadro: [{heroi['quadro'][0]}, {heroi['quadro'][1]}] as const,")
-w(f"  colunas: {heroi['colunas']},")
-w(f"  linhas: {json.dumps(heroi['linhas'])} as const,")
-w(f"  ancora: [{r(heroi['ancora'][0])}, {r(heroi['ancora'][1])}] as const,")
-for a in ('parado', 'andar', 'comemorar', 'acenar'):
-    w(f"  {a}: [{', '.join(map(str, heroi[a]))}] as const,")
-w('};')
 open(f'{APP}/src/casa/casaIso.ts', 'w').write('\n'.join(linhas) + '\n')
 print('ok', len(casa['camadas']), 'camadas')

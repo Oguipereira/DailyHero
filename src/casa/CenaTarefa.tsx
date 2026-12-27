@@ -1,354 +1,239 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, {
-  Easing,
-  cancelAnimation,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withSequence,
-  withTiming,
-  type SharedValue,
-} from 'react-native-reanimated';
+import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
-import { Pixel, type Ret } from '@/components/Pixel';
-import type { Comodo, HabitoId } from '@/data/catalogo';
-import { Sprite } from '@/jogos/kit';
-import { arte } from '@/theme/tokens';
+import type { HabitoId } from '@/data/catalogo';
+import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
+import { APARENCIA_ADULTO, ROUPAS, type Aparencia } from '@/heroi/aparencia';
+import { HeroiVetor } from '@/heroi/HeroiVetor';
+import { OBJETOS } from '@/heroi/objetos';
+import { useApp } from '@/state/AppState';
+import { duo } from '@/theme/tokens';
 
-import { COREOGRAFIAS, PALCO_A, PALCO_L, PES_Y, posicaoFinal, type Ator, type Cena, type Desenho } from './coreografias';
-import { CICLO_PASSOS, HeroiAnimado } from './HeroiAnimado';
-import { HEROI_A, HEROI_L } from './heroi';
+import { COREOGRAFIAS, HEROI_L, CHAO_Y, PALCO_A, PALCO_L, anguloMao, inicioDoAtor, posicaoFinal, resolverAlvo, type Ator, type Cena, type Fundo, type HeroiCena } from './coreografias';
 
-/** Altura do herói no palco (o adulto é 1,4 vez maior). */
-const HEROI_ALTURA = 34;
-const ADULTO = 1.4;
-const TROCAS_ADULTO = { p: arte.camisaAdulto, P: arte.camisaAdultoSombra, y: arte.camisaAdulto };
-/** Roupa nova do herói depois de "Vestir": a mesma camiseta verde com estrela do desenho. */
-const TROCAS_ROUPA_NOVA = { p: arte.camisaAdulto, P: arte.camisaAdultoSombra };
-/** Quando a camiseta chega no corpo no passo "Vestir" (espera + viagem do movimento 'guardar'). */
-const VESTIU_MS = 1150;
-const ANDAR_MS = 1100;
-
-const FUNDOS: Record<Comodo, { parede: string; chao: string }> = {
-  Quarto: { parede: arte.fundoQuarto, chao: arte.chaoQuarto },
-  Banheiro: { parede: arte.fundoBanheiro, chao: arte.chaoBanheiro },
-  Sala: { parede: arte.fundoSala, chao: arte.chaoSala },
-  Cozinha: { parede: arte.fundoCozinha, chao: arte.chaoCozinha },
-};
+/** Velocidade quando o herói anda no palco (unidades por segundo). */
+const ANDAR_VEL = 70;
 
 /**
- * Palco de um passo da tarefa: o herói e os objetos fazendo o gesto do passo.
- * `estatico` mostra só o quadro final (para "reduzir movimento" e para a tirinha de 3 quadros).
+ * Palco de um passo da tarefa: o cômodo, os móveis, o herói (com a aparência que a criança escolheu)
+ * fazendo o gesto do passo com o objeto na mão, e os efeitos (água, espuma, brilhos).
+ * `estatico` = só o quadro final (para "reduzir movimento" e para a tirinha de 3 quadros).
  */
-export function CenaTarefa({
-  habito,
-  comodo,
-  passo,
-  largura,
-  estatico = false,
-}: {
-  habito: HabitoId;
-  comodo: Comodo;
-  passo: number;
-  largura: number;
-  estatico?: boolean;
-}) {
+export function CenaTarefa({ habito, passo, largura, estatico = false }: { habito: HabitoId; passo: number; largura: number; estatico?: boolean }) {
   const u = largura / PALCO_L;
   const cena = COREOGRAFIAS[habito][passo];
-  const fundo = FUNDOS[comodo];
-  const atras = cena.atores.filter((a) => a.atras);
-  const frente = cena.atores.filter((a) => !a.atras);
   return (
-    <View style={[styles.palco, { width: largura, height: PALCO_A * u, backgroundColor: fundo.parede }]}>
-      <View style={[styles.chao, { top: (PES_Y - 6) * u, backgroundColor: fundo.chao }]} />
-      {/* A key com o passo reinicia as animações a cada passo. */}
-      {atras.map((a, i) => (
-        <AtorAnimado key={`${passo}-a${i}`} ator={a} u={u} estatico={estatico} />
+    <View style={[styles.palco, { width: largura, height: PALCO_A * u }]}>
+      <Svg width={largura} height={PALCO_A * u} viewBox={`0 0 ${PALCO_L} ${PALCO_A}`} style={StyleSheet.absoluteFill}>
+        <FundoComodo fundo={cena.fundo} />
+      </Svg>
+      {cena.moveis.map((m, i) => (
+        <Peca key={`m${passo}-${i}`} ator={m} u={u} heroi={cena.heroi} estatico />
       ))}
-      {cena.adulto ? <Adulto cena={cena} u={u} /> : null}
-      <HeroiNaCena key={`h${passo}`} cena={cena} u={u} estatico={estatico} />
-      {frente.map((a, i) => (
-        <AtorAnimado key={`${passo}-f${i}`} ator={a} u={u} estatico={estatico} />
+      {cena.adulto ? <AdultoNaCena cena={cena} u={u} /> : null}
+      <HeroiNaCena key={`h${habito}${passo}`} h={cena.heroi} u={u} estatico={estatico} />
+      {cena.atores.map((a, i) => (
+        <Peca key={`a${habito}${passo}-${i}`} ator={a} u={u} heroi={cena.heroi} estatico={estatico} />
       ))}
     </View>
   );
 }
 
-function HeroiNaCena({ cena, u, estatico }: { cena: Cena; u: number; estatico: boolean }) {
-  const escala = (HEROI_ALTURA * u) / HEROI_A;
-  const l = HEROI_L * escala;
-  const xFinal = cena.heroi.x ?? 50;
-  const anda = cena.heroi.de !== undefined && !estatico;
-  const x = useSharedValue(anda ? cena.heroi.de! : xFinal);
-  const [quadro, setQuadro] = useState(0);
+function HeroiNaCena({ h, u, estatico }: { h: HeroiCena; u: number; estatico: boolean }) {
+  const app = useApp();
+  const reduzido = useMovimentoReduzido();
+  const anda = h.de !== undefined && !estatico && !reduzido;
+  const x = useSharedValue(anda ? h.de! : h.x);
   const [andando, setAndando] = useState(anda);
-  const roupa = cena.heroi.vestido;
-  const [vestido, setVestido] = useState(roupa === 'sim' || (roupa === 'depois' && estatico));
-
-  useEffect(() => {
-    if (roupa !== 'depois' || estatico) return;
-    const id = setTimeout(() => setVestido(true), VESTIU_MS);
-    return () => clearTimeout(id);
-  }, [roupa, estatico]);
+  const [trocou, setTrocou] = useState(!!h.camisa && (!h.trocaEm || estatico || reduzido));
 
   useEffect(() => {
     if (!anda) return;
-    x.value = withTiming(xFinal, { duration: ANDAR_MS, easing: Easing.linear });
-    let i = 0;
-    const ciclo = setInterval(() => {
-      i = (i + 1) % CICLO_PASSOS.length;
-      setQuadro(CICLO_PASSOS[i]);
-    }, 130);
-    const fim = setTimeout(() => {
-      clearInterval(ciclo);
-      setQuadro(0);
-      setAndando(false);
-    }, ANDAR_MS);
+    const ms = (Math.abs(h.x - h.de!) / ANDAR_VEL) * 1000;
+    x.value = withTiming(h.x, { duration: ms, easing: Easing.linear });
+    const t = setTimeout(() => setAndando(false), ms);
     return () => {
-      clearInterval(ciclo);
-      clearTimeout(fim);
+      clearTimeout(t);
       cancelAnimation(x);
     };
-  }, [anda, xFinal, x]);
+  }, [anda, h.x, h.de, x]);
 
-  const estilo = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * u - l / 2 }] }));
-  // Andando, ele olha para a direita (perfil); parado, usa a pose da cena.
-  const pose = andando ? 'lado' : (cena.heroi.pose ?? 'frente');
+  useEffect(() => {
+    if (!h.camisa || !h.trocaEm || estatico || reduzido) return;
+    const t = setTimeout(() => setTrocou(true), h.trocaEm);
+    return () => clearTimeout(t);
+  }, [h.camisa, h.trocaEm, estatico, reduzido]);
+
+  const aparencia: Aparencia = trocou && h.camisa ? { ...app.aparencia, camisa: h.camisa } : app.aparencia;
+  const larg = HEROI_L * u;
+  const estilo = useAnimatedStyle(() => ({ transform: [{ translateX: (x.value - HEROI_L / 2) * u }] }));
+  const mao = (lado: 'maoD' | 'maoE') => {
+    const id = lado === 'maoD' ? h.maoD : h.maoE;
+    if (!id) return undefined;
+    const ang = (lado === 'maoD' ? h.maoDAng : h.maoEAng) ?? 0;
+    return <G transform={`rotate(${ang - anguloMao(h, lado)})`}>{OBJETOS[id].desenho(id === 'camiseta' ? ROUPAS.verde[0] : undefined)}</G>;
+  };
   return (
-    <Animated.View pointerEvents="none" style={[styles.abs, { top: (PES_Y - HEROI_ALTURA) * u }, estilo]}>
-      <HeroiAnimado pose={pose} quadro={quadro} espelhar={!andando && cena.heroi.espelhar} escala={escala} trocas={vestido ? TROCAS_ROUPA_NOVA : undefined} />
+    <Animated.View pointerEvents="none" style={[styles.abs, { top: (CHAO_Y - 148 * (HEROI_L / 100)) * u }, estilo]}>
+      <HeroiVetor
+        aparencia={aparencia}
+        tamanho={larg}
+        acao={andando ? 'andar' : (h.acao ?? 'pose')}
+        pose={h.pose}
+        oscila={andando ? null : (h.oscila ?? null)}
+        rosto={h.rosto}
+        espelhar={h.espelhar}
+        olhar={h.olhar}
+        naMao={mao('maoD')}
+        naMaoEsq={mao('maoE')}
+      />
     </Animated.View>
   );
 }
 
-function Adulto({ cena, u }: { cena: Cena; u: number }) {
+function AdultoNaCena({ cena, u }: { cena: Cena; u: number }) {
   const a = cena.adulto!;
-  const escala = (HEROI_ALTURA * ADULTO * u) / HEROI_A;
+  const ESC = 1.3; // o adulto é maior que a criança
+  const larg = HEROI_L * ESC * u;
   return (
-    <View pointerEvents="none" style={[styles.abs, { left: a.x * u - (HEROI_L * escala) / 2, top: (PES_Y - HEROI_ALTURA * ADULTO) * u }]}>
-      <HeroiAnimado pose={a.pose} espelhar={a.espelhar} escala={escala} trocas={TROCAS_ADULTO} />
+    <View pointerEvents="none" style={[styles.abs, { left: (a.x - (HEROI_L * ESC) / 2) * u, top: (CHAO_Y - 148 * ((HEROI_L * ESC) / 100)) * u }]}>
+      <HeroiVetor aparencia={APARENCIA_ADULTO} tamanho={larg} adulto acao={a.acao ?? 'parado'} pose={a.pose} rosto={a.rosto} espelhar={a.espelhar} olhar={a.espelhar ? 1 : 0} />
     </View>
   );
 }
 
-/** Um objeto do palco. Todo o movimento sai de um único valor `p` (de 0 a 1, ou -1 a 1 no esfregar). */
-function AtorAnimado({ ator, u, estatico }: { ator: Ator; u: number; estatico: boolean }) {
-  const m = ator.mov ?? { tipo: 'parado' as const };
-  const p = useSharedValue(estatico ? valorFinal(m.tipo) : 0);
+/** Um objeto do palco (móvel parado ou ator que se mexe). */
+function Peca({ ator, u, heroi, estatico }: { ator: Ator; u: number; heroi: HeroiCena; estatico: boolean }) {
+  const reduzido = useMovimentoReduzido();
+  const parado = estatico || reduzido;
+  const m = ator.mov;
+  const ini = inicioDoAtor(ator, heroi);
+  const fim = m && (m.tipo === 'ir' || m.tipo === 'guardar') ? resolverAlvo(m.para, heroi) : ini;
+  const base = parado ? posicaoFinal(ator, heroi) : ini;
+  const p = useSharedValue(parado ? (m?.tipo === 'aparecer' ? 1 : 0) : 0);
 
   useEffect(() => {
-    if (estatico) return;
+    if (parado || !m) return;
+    const atraso = ator.atraso ?? 0;
     const suave = Easing.inOut(Easing.quad);
     switch (m.tipo) {
       case 'ir':
       case 'guardar':
-        p.value = withDelay(250, withTiming(1, { duration: 900, easing: suave }));
+      case 'aparecer':
+        p.value = withDelay(atraso, withTiming(1, { duration: 900, easing: suave }));
         break;
-      case 'vaivem':
-        p.value = withDelay(150, withRepeat(withSequence(withTiming(1, { duration: 650, easing: suave }), withTiming(0, { duration: 650, easing: suave })), 2));
-        break;
-      case 'esfregar':
-        p.value = withDelay(
-          200,
-          withSequence(withRepeat(withSequence(withTiming(1, { duration: 170 }), withTiming(-1, { duration: 170 })), 5), withTiming(0, { duration: 170 })),
-        );
-        break;
-      case 'inclinar':
-        p.value = withDelay(250, withTiming(1, { duration: 700, easing: suave }));
-        break;
-      case 'quicar':
-        p.value = withRepeat(withSequence(withTiming(1, { duration: 280, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 280, easing: Easing.in(Easing.quad) })), 3);
-        break;
-      case 'esticar':
-        p.value = withDelay(200, withTiming(1, { duration: 900, easing: suave }));
+      case 'cair':
+      case 'flutuar':
+        p.value = withDelay(atraso, withRepeat(withSequence(withTiming(0, { duration: 0 }), withTiming(1, { duration: m.tipo === 'cair' ? 600 : 1300, easing: Easing.linear })), -1));
         break;
       case 'pulsar':
-        p.value = withRepeat(withSequence(withTiming(1, { duration: 520, easing: suave }), withTiming(0, { duration: 520, easing: suave })), 2);
+        p.value = withDelay(atraso, withRepeat(withSequence(withTiming(1, { duration: 520, easing: suave }), withTiming(0, { duration: 520, easing: suave })), -1));
         break;
       case 'girar':
-        p.value = withDelay(200, withTiming(1, { duration: 1300, easing: suave }));
+        p.value = withDelay(atraso, withRepeat(withTiming(1, { duration: 900, easing: Easing.linear }), -1));
         break;
     }
     return () => cancelAnimation(p);
-  }, [estatico, m.tipo, p]);
+  }, [parado, m, p, ator.atraso]);
 
-  const fim = estatico ? posicaoFinal(ator) : { x: ator.x, y: ator.y, some: false };
-  const base = { x: estatico ? fim.x : ator.x, y: estatico ? fim.y : ator.y };
   const tam = ator.tam * u;
+  const dx = (fim.x - ini.x) * u;
+  const dy = (fim.y - ini.y) * u;
+  const tipo = parado ? 'parado' : (m?.tipo ?? 'parado');
   const estilo = useAnimatedStyle(() => {
     const v = p.value;
-    let dx = 0;
-    let dy = 0;
-    let rot = 0;
-    let sx = 1;
+    let tx = 0;
+    let ty = 0;
     let sc = 1;
+    let rot = 0;
     let op = 1;
-    if (!estatico && (m.tipo === 'ir' || m.tipo === 'guardar' || m.tipo === 'vaivem')) {
-      dx = (m.para.x - ator.x) * v * u;
-      dy = (m.para.y - ator.y) * v * u;
-      if (m.tipo === 'guardar' && v > 0.75) {
+    if (tipo === 'ir' || tipo === 'guardar') {
+      tx = dx * v;
+      ty = dy * v - Math.sin(v * Math.PI) * 14 * u; // faz um arco no caminho
+      if (tipo === 'guardar' && v > 0.75) {
         const k = (v - 0.75) / 0.25;
         op = 1 - k;
-        sc = 1 - 0.4 * k;
+        sc = 1 - 0.5 * k;
       }
-    } else if (m.tipo === 'esfregar') dx = m.amplitude * v * u;
-    else if (m.tipo === 'inclinar') rot = m.graus * v;
-    else if (m.tipo === 'quicar') dy = -8 * v * u;
-    else if (m.tipo === 'esticar') sx = 0.25 + 0.75 * v;
-    else if (m.tipo === 'pulsar') sc = 1 + 0.12 * v;
-    else if (m.tipo === 'girar') rot = 360 * v;
-    return { opacity: op, transform: [{ translateX: dx }, { translateY: dy }, { rotate: `${rot}deg` }, { scaleX: sx * sc }, { scaleY: sc }] };
+    } else if (tipo === 'aparecer') op = v;
+    else if (tipo === 'cair') {
+      ty = v * 26 * u;
+      op = v < 0.15 ? v / 0.15 : 1 - v;
+    } else if (tipo === 'flutuar') {
+      ty = -v * 24 * u;
+      op = v < 0.2 ? v / 0.2 : 1 - (v - 0.2) / 0.8;
+      sc = 0.7 + 0.4 * v;
+    } else if (tipo === 'pulsar') sc = 1 + 0.15 * v;
+    else if (tipo === 'girar') rot = v * 360;
+    return { opacity: op, transform: [{ translateX: tx }, { translateY: ty }, { rotate: `${rot}deg` }, { scale: sc }] };
   });
 
+  const cor = ator.cor ? ROUPAS[ator.cor][0] : undefined;
+  const mm = OBJETOS[ator.id].meio;
   return (
-    <Animated.View
-      pointerEvents="none"
-      style={[styles.abs, { left: base.x * u - tam / 2, top: base.y * u - tam / 2, width: tam, height: tam }, m.tipo === 'esticar' && styles.daEsquerda, estilo]}>
-      {'sprite' in ator.coisa ? <Sprite id={ator.coisa.sprite} tam={tam} /> : <DesenhoSimples qual={ator.coisa.desenho} tam={tam} estatico={estatico} />}
+    <Animated.View pointerEvents="none" style={[styles.abs, { left: base.x * u - tam / 2, top: base.y * u - tam / 2, width: tam, height: tam }, estilo]}>
+      <Svg width={tam} height={tam} viewBox={`${-mm} ${-mm} ${mm * 2} ${mm * 2}`}>
+        {OBJETOS[ator.id].desenho(cor)}
+      </Svg>
     </Animated.View>
   );
 }
 
-function valorFinal(tipo: string) {
-  // No quadro parado: o copo já inclinado e a cama já esticada; o resto na posição de descanso.
-  return tipo === 'inclinar' || tipo === 'esticar' ? 1 : 0;
-}
-
-const CORACAO: Ret[] = [
-  [1, 0, 2, 1, arte.coracao],
-  [4, 0, 2, 1, arte.coracao],
-  [0, 1, 7, 2, arte.coracao],
-  [1, 3, 5, 1, arte.coracao],
-  [2, 4, 3, 1, arte.coracao],
-  [3, 5, 1, 1, arte.coracao],
-  [1, 1, 1, 1, arte.louca],
-];
-
-/** Objetos que não têm PNG, montados com retângulos. */
-function DesenhoSimples({ qual, tam, estatico }: { qual: Desenho; tam: number; estatico: boolean }) {
-  const b = Math.max(2, tam * 0.06);
-  switch (qual) {
-    case 'caixa':
-      return (
-        <View style={{ position: 'absolute', left: 0, top: tam * 0.28, width: tam, height: tam * 0.62 }}>
-          <View style={[styles.contorno, { flex: 1, backgroundColor: arte.madeira, borderWidth: b, borderRadius: b }]} />
-          <View style={{ position: 'absolute', left: b, right: b, top: b, height: tam * 0.12, backgroundColor: arte.madeiraEscura }} />
-        </View>
-      );
-    case 'mesa':
-      return (
-        <View style={{ position: 'absolute', left: 0, top: tam * 0.36, width: tam, height: tam * 0.4 }}>
-          <View style={[styles.contorno, { height: tam * 0.12, backgroundColor: arte.madeira, borderWidth: b, borderRadius: b }]} />
-          <View style={[styles.contorno, { position: 'absolute', left: tam * 0.08, top: tam * 0.1, width: tam * 0.08, height: tam * 0.28, backgroundColor: arte.madeiraEscura, borderWidth: b / 2 }]} />
-          <View style={[styles.contorno, { position: 'absolute', right: tam * 0.08, top: tam * 0.1, width: tam * 0.08, height: tam * 0.28, backgroundColor: arte.madeiraEscura, borderWidth: b / 2 }]} />
-        </View>
-      );
-    case 'vaso':
-      return (
-        <View style={{ width: tam, height: tam }}>
-          <View style={[styles.contorno, { position: 'absolute', left: tam * 0.18, top: 0, width: tam * 0.64, height: tam * 0.34, backgroundColor: arte.louca, borderWidth: b, borderRadius: b }]} />
-          <View style={[styles.contorno, { position: 'absolute', left: tam * 0.04, top: tam * 0.3, width: tam * 0.92, height: tam * 0.42, backgroundColor: arte.louca, borderWidth: b, borderRadius: tam * 0.2 }]} />
-          <View style={{ position: 'absolute', left: tam * 0.2, top: tam * 0.38, width: tam * 0.6, height: tam * 0.2, backgroundColor: arte.aguaClara, borderRadius: tam * 0.1 }} />
-          <View style={[styles.contorno, { position: 'absolute', left: tam * 0.26, top: tam * 0.7, width: tam * 0.48, height: tam * 0.28, backgroundColor: arte.loucaSombra, borderWidth: b }]} />
-        </View>
-      );
-    case 'agua':
-      return (
-        <View style={{ width: tam, height: tam, borderRadius: tam / 2, backgroundColor: arte.agua, alignItems: 'center' }}>
-          <View style={{ width: tam * 0.2, height: tam * 0.45, backgroundColor: arte.espuma, borderRadius: tam * 0.1, marginTop: tam * 0.08 }} />
-        </View>
-      );
-    case 'gotas':
-      return <Gotas tam={tam} estatico={estatico} />;
-    case 'bolhas':
-      return (
-        <View style={{ width: tam, height: tam }}>
-          {[
-            [0.1, 0.5, 0.34],
-            [0.5, 0.2, 0.26],
-            [0.62, 0.62, 0.3],
-          ].map(([x, y, r], i) => (
-            <View
-              key={i}
-              style={[styles.contorno, { position: 'absolute', left: x * tam, top: y * tam, width: r * tam, height: r * tam, borderRadius: tam, backgroundColor: arte.espuma, borderWidth: Math.max(1.5, b / 2) }]}
-            />
-          ))}
-        </View>
-      );
-    case 'balao':
-      return (
-        <View style={{ width: tam, height: tam }}>
-          <View style={[styles.contorno, { position: 'absolute', top: tam * 0.1, width: tam, height: tam * 0.62, backgroundColor: arte.louca, borderWidth: b, borderRadius: tam * 0.2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: tam * 0.08 }]}>
-            {[0, 1, 2].map((i) => (
-              <View key={i} style={{ width: tam * 0.12, height: tam * 0.12, backgroundColor: arte.contorno }} />
-            ))}
-          </View>
-          <View style={{ position: 'absolute', left: tam * 0.6, top: tam * 0.68, width: 0, height: 0, borderTopWidth: tam * 0.22, borderLeftWidth: tam * 0.18, borderTopColor: arte.contorno, borderLeftColor: 'transparent' }} />
-        </View>
-      );
-    case 'coracao':
-      return <Pixel largura={7} altura={6} escala={tam / 7} rets={CORACAO} />;
-    case 'lencol':
-      return (
-        <View style={[styles.contorno, { position: 'absolute', top: tam * 0.3, width: tam, height: tam * 0.34, backgroundColor: arte.lencol, borderWidth: b, borderRadius: b }]}>
-          <View style={{ position: 'absolute', left: tam * 0.3, top: tam * 0.06, width: tam * 0.5, height: Math.max(1.5, b * 0.6), backgroundColor: arte.lencolDobra }} />
-        </View>
-      );
-    case 'torneira':
-      return (
-        <View style={{ width: tam, height: tam }}>
-          <View style={[styles.contorno, { position: 'absolute', left: tam * 0.55, top: 0, width: tam * 0.2, height: tam * 0.5, backgroundColor: arte.metal, borderWidth: b }]} />
-          <View style={[styles.contorno, { position: 'absolute', left: tam * 0.05, top: tam * 0.05, width: tam * 0.7, height: tam * 0.2, backgroundColor: arte.metal, borderWidth: b }]} />
-          <View style={[styles.contorno, { position: 'absolute', left: tam * 0.02, top: tam * 0.2, width: tam * 0.22, height: tam * 0.22, backgroundColor: arte.metalEscuro, borderWidth: b }]} />
-        </View>
-      );
-    case 'pia':
-      return (
-        <View style={{ width: tam, height: tam }}>
-          <View style={[styles.contorno, { position: 'absolute', left: tam * 0.55, top: tam * 0.02, width: tam * 0.12, height: tam * 0.3, backgroundColor: arte.metal, borderWidth: b / 2 }]} />
-          <View style={[styles.contorno, { position: 'absolute', left: 0, top: tam * 0.3, width: tam, height: tam * 0.7, backgroundColor: arte.loucaSombra, borderWidth: b, borderRadius: b }]} />
-          <View style={{ position: 'absolute', left: tam * 0.14, top: tam * 0.36, width: tam * 0.72, height: tam * 0.16, backgroundColor: arte.aguaClara, borderRadius: b }} />
-        </View>
-      );
+/** O cômodo ao fundo, em cores chapadas. */
+function FundoComodo({ fundo }: { fundo: Fundo }) {
+  const chao = CHAO_Y - 6;
+  if (fundo === 'banheiro') {
+    return (
+      <G>
+        <Rect x={0} y={0} width={PALCO_L} height={PALCO_A} fill={duo.paredeBanheiro} />
+        {Array.from({ length: 10 }, (_, i) => (
+          <Path key={`v${i}`} d={`M${i * 20 + 10} 60 V${chao}`} stroke={duo.azulejo} strokeWidth={1.5} />
+        ))}
+        {Array.from({ length: 4 }, (_, i) => (
+          <Path key={`h${i}`} d={`M0 ${60 + i * 18} H${PALCO_L}`} stroke={duo.azulejo} strokeWidth={1.5} />
+        ))}
+        <Rect x={0} y={chao} width={PALCO_L} height={PALCO_A - chao} fill={duo.chaoBanheiro} />
+        <Rect x={18} y={20} width={30} height={24} rx={6} fill={duo.janela} />
+      </G>
+    );
   }
-}
-
-/** Três gotas caindo sem parar (paradas, com "reduzir movimento"). */
-function Gotas({ tam, estatico }: { tam: number; estatico: boolean }) {
+  if (fundo === 'quarto') {
+    return (
+      <G>
+        <Rect x={0} y={0} width={PALCO_L} height={PALCO_A} fill={duo.paredeQuarto} />
+        <Rect x={16} y={16} width={40} height={34} rx={8} fill={duo.janela} />
+        <Path d="M36 16 V50 M16 33 H56" stroke={duo.branco} strokeWidth={3} />
+        <Circle cx={100} cy={30} r={6} fill={duo.amarelo} opacity={0.8} />
+        <Rect x={0} y={chao} width={PALCO_L} height={PALCO_A - chao} fill={duo.chaoQuarto} />
+      </G>
+    );
+  }
+  if (fundo === 'sala') {
+    return (
+      <G>
+        <Rect x={0} y={0} width={PALCO_L} height={PALCO_A} fill={duo.paredeSala} />
+        <Rect x={20} y={18} width={46} height={36} rx={8} fill={duo.janela} />
+        <Path d="M43 18 V54" stroke={duo.branco} strokeWidth={3} />
+        <Rect x={0} y={chao} width={PALCO_L} height={PALCO_A - chao} fill={duo.chaoSala} />
+        <Rect x={40} y={chao + 2} width={110} height={6} rx={3} fill={duo.roxo} opacity={0.35} />
+      </G>
+    );
+  }
   return (
-    <View style={{ width: tam, height: tam * 1.4 }}>
-      {[0, 1, 2].map((i) => (
-        <Gota key={i} i={i} tam={tam} estatico={estatico} />
-      ))}
-    </View>
-  );
-}
-
-function Gota({ i, tam, estatico }: { i: number; tam: number; estatico: boolean }) {
-  const y: SharedValue<number> = useSharedValue(estatico ? 0.3 + i * 0.2 : 0);
-  useEffect(() => {
-    if (estatico) return;
-    y.value = withDelay(i * 230, withRepeat(withTiming(1, { duration: 700, easing: Easing.in(Easing.quad) }), -1, false));
-    return () => cancelAnimation(y);
-  }, [estatico, i, y]);
-  const estilo = useAnimatedStyle(() => ({ transform: [{ translateY: y.value * tam }], opacity: estatico ? 1 : 1 - y.value * 0.6 }));
-  return (
-    <Animated.View
-      style={[
-        styles.contorno,
-        { position: 'absolute', left: (0.15 + i * 0.3) * tam, top: 0, width: tam * 0.14, height: tam * 0.24, borderRadius: tam * 0.07, backgroundColor: arte.agua, borderWidth: 1.5 },
-        estilo,
-      ]}
-    />
+    <G>
+      <Rect x={0} y={0} width={PALCO_L} height={PALCO_A} fill={duo.paredeCozinha} />
+      {Array.from({ length: 10 }, (_, i) =>
+        Array.from({ length: 2 }, (_, j) => ((i + j) % 2 ? <Rect key={`${i}-${j}`} x={i * 20} y={66 + j * 16} width={20} height={16} fill={duo.azulejoCozinha} /> : null)),
+      )}
+      <Rect x={130} y={14} width={44} height={34} rx={8} fill={duo.janela} />
+      <Rect x={0} y={chao} width={PALCO_L} height={PALCO_A - chao} fill={duo.chaoCozinha} />
+    </G>
   );
 }
 
 const styles = StyleSheet.create({
-  palco: { overflow: 'hidden', borderRadius: 4 },
-  chao: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  abs: { position: 'absolute', left: 0 },
-  contorno: { borderColor: arte.contorno },
-  daEsquerda: { transformOrigin: 'left center' },
+  palco: { overflow: 'hidden', borderRadius: 16 },
+  abs: { position: 'absolute', left: 0, top: 0 },
 });

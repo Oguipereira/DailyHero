@@ -1,5 +1,5 @@
 /**
- * Casa isométrica (maquete 3D renderizada) e herói 3D. ARQUIVO GERADO: não edite à mão.
+ * Casa isométrica (maquete 3D renderizada em cores chapadas). ARQUIVO GERADO: não edite à mão.
  * Para mudar a casa ou o herói: edite os modelos em scripts/casa3d/www/ e rode `python scripts/casa3d/gerar_tudo.py`
  * (ver docs/GAMIFICACAO.md, seção 10).
  */
@@ -178,18 +178,3 @@ export const OBJETOS_ISO: readonly ObjetoIso[] = [
     mascara: ['111111110', '111111111', '111111111', '111111111', '111111111', '111111111', '011111110'] },
 ];
 
-/**
- * Folha de quadros do herói 3D. Cada direção ocupa 2 linhas (faixas) de 12 quadros.
- * Cada animação: [faixa, primeira coluna, quantos quadros]; linha na folha = direção * 2 + faixa.
- */
-export const HEROI_FOLHA = {
-  fonte: require('../../assets/casa/iso/heroi_folha.webp'),
-  quadro: [179, 200] as const,
-  colunas: 12,
-  linhas: ["dir", "baixo", "esq", "cima"] as const,
-  ancora: [57.0, 172.962] as const,
-  parado: [0, 0, 4] as const,
-  andar: [0, 4, 8] as const,
-  comemorar: [1, 0, 6] as const,
-  acenar: [1, 6, 6] as const,
-};

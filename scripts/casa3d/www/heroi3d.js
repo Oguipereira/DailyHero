@@ -10,9 +10,29 @@ export const COR = {
 };
 
 const mats = new Map();
+// Visual "chapado" (estilo ilustração, como o Duolingo): luz em 3 faixas, sem brilho realista.
+let faixas = null;
+function gradiente() {
+  if (faixas) return faixas;
+  const d = new Uint8Array([150, 150, 150, 255, 215, 215, 215, 255, 255, 255, 255, 255]);
+  faixas = new THREE.DataTexture(d, 3, 1, THREE.RGBAFormat);
+  faixas.minFilter = THREE.NearestFilter;
+  faixas.magFilter = THREE.NearestFilter;
+  faixas.needsUpdate = true;
+  return faixas;
+}
+export const ESTILO = { chapado: true };
 export function mat(cor, extra = {}) {
-  const k = cor + JSON.stringify(extra);
-  if (!mats.has(k)) mats.set(k, new THREE.MeshStandardMaterial({ color: cor, roughness: 0.62, metalness: 0, ...extra }));
+  const k = cor + JSON.stringify(extra) + ESTILO.chapado;
+  if (!mats.has(k)) {
+    const { roughness, metalness, ...resto } = extra;
+    mats.set(
+      k,
+      ESTILO.chapado
+        ? new THREE.MeshToonMaterial({ color: cor, gradientMap: gradiente(), ...resto })
+        : new THREE.MeshStandardMaterial({ color: cor, roughness: roughness ?? 0.62, metalness: metalness ?? 0, ...resto }),
+    );
+  }
   return mats.get(k);
 }
 
@@ -200,8 +220,8 @@ export function criarHeroi({ trocas = {}, semCapa = false } = {}) {
 
 /** Luzes padrão de todas as cenas (mesma luz na casa e no herói). */
 export function luzes(cena, { sombra = 2048, alvo = new THREE.Vector3(0, 0, 0), area = 3 } = {}) {
-  const ceu = new THREE.HemisphereLight('#FFFFFF', '#C9B8F5', 1.6);
-  const sol = new THREE.DirectionalLight('#FFF1DC', 2.1);
+  const ceu = new THREE.HemisphereLight('#FFFFFF', '#D9CCFF', ESTILO.chapado ? 1.9 : 1.6);
+  const sol = new THREE.DirectionalLight('#FFF6E8', ESTILO.chapado ? 1.7 : 2.1);
   sol.position.set(alvo.x - 3, alvo.y + 12, alvo.z + 4.5);
   sol.target.position.copy(alvo);
   sol.castShadow = true;
@@ -214,7 +234,7 @@ export function luzes(cena, { sombra = 2048, alvo = new THREE.Vector3(0, 0, 0), 
   sol.shadow.camera.far = 40;
   sol.shadow.bias = -0.0006;
   sol.shadow.normalBias = 0.02;
-  sol.shadow.radius = 4;
+  sol.shadow.radius = ESTILO.chapado ? 1 : 4;
   const preenche = new THREE.DirectionalLight('#DDE6FF', 0.55);
   preenche.position.set(alvo.x + 6, alvo.y + 3, alvo.z + 2);
   cena.add(ceu, sol, sol.target, preenche);
@@ -228,7 +248,7 @@ export function renderizador(l, a, transparente = true) {
   r.shadowMap.enabled = true;
   r.shadowMap.type = THREE.PCFShadowMap;
   r.outputColorSpace = THREE.SRGBColorSpace;
-  r.toneMapping = THREE.NeutralToneMapping;
+  r.toneMapping = ESTILO.chapado ? THREE.NoToneMapping : THREE.NeutralToneMapping;
   r.toneMappingExposure = 1.0;
   if (transparente) r.setClearColor(0x000000, 0);
   document.body.appendChild(r.domElement);

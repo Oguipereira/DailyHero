@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { HABITOS, jogoPorId, type HabitoId, type JogoId } from '@/data/catalogo';
 import * as nuvem from '@/data/nuvem';
 import { PIN, SENHA_LOCAL } from '@/data/segredos';
+import { APARENCIA_PADRAO, aparenciaValida, type Aparencia } from '@/heroi/aparencia';
 import { nivelValido, proximoNivel, type Nivel, type ResultadoJogo } from '@/jogos/regras';
 import type { ModuloId } from '@/theme/tokens';
 
@@ -83,6 +84,8 @@ type Salvo = {
   codigoGerado: string;
   temPin: boolean;
   ajustes: Ajustes;
+  /** Como a criança montou o seu herói (pele, cabelo, roupa). */
+  aparencia: Aparencia;
   /** Cadastro feito, esperando a confirmação do e-mail para criar a criança na nuvem. */
   criancaPendente: boolean;
 };
@@ -139,6 +142,7 @@ type Acoes = {
   gerarCodigo: () => Promise<string>;
   adicionarObservacao: (texto: string, visivelFamilia: boolean) => void;
   mudarAjuste: <K extends keyof Ajustes>(k: K, v: Ajustes[K]) => void;
+  mudarAparencia: (a: Partial<Aparencia>) => void;
   /** Busca na nuvem o que o profissional mudou (vínculo, observações). Sem nuvem, não faz nada. */
   atualizarDaNuvem: () => Promise<void>;
 };
@@ -182,6 +186,7 @@ const inicial: Salvo = {
   codigoGerado: '',
   temPin: false,
   ajustes: { animacoes: true, narracao: true, sairSeg: 3, sons: false },
+  aparencia: APARENCIA_PADRAO,
   criancaPendente: false,
 };
 
@@ -241,7 +246,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         const txt = await AsyncStorage.getItem(CHAVE);
         const salvo = txt ? (JSON.parse(txt) as Partial<Salvo>) : {};
         const temPin = await PIN.existe();
-        setE((s) => ({ ...s, ...salvo, ajustes: { ...s.ajustes, ...salvo.ajustes }, habitos: habitosValidos(salvo.habitos ?? s.habitos), temPin }));
+        setE((s) => ({
+          ...s,
+          ...salvo,
+          ajustes: { ...s.ajustes, ...salvo.ajustes },
+          aparencia: aparenciaValida(salvo.aparencia),
+          habitos: habitosValidos(salvo.habitos ?? s.habitos),
+          temPin,
+        }));
       } catch {
         // Arquivo corrompido: começa do zero em vez de travar o app.
       } finally {
@@ -564,6 +576,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       },
 
       mudarAjuste: (k, v) => atualizar((s) => ({ ajustes: { ...s.ajustes, [k]: v } })),
+      mudarAparencia: (a) => atualizar((s) => ({ aparencia: aparenciaValida({ ...s.aparencia, ...a }) })),
 
       async atualizarDaNuvem() {
         const s = ref.current;
