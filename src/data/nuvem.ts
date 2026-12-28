@@ -173,6 +173,20 @@ export async function sairDaNuvem() {
   await supabase?.auth.signOut();
 }
 
+/**
+ * Apaga a conta logada e tudo ligado a ela (crianças, atividades, vínculos, observações).
+ * A função do banco só apaga a conta de quem está logado. Ver supabase/migrations/0002_excluir_conta.sql.
+ */
+export async function excluirContaNaNuvem(): Promise<Resultado> {
+  if (!supabase) return ok(undefined);
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return ok(undefined); // sem conta na nuvem: só há dados neste celular
+  const { error } = await supabase.rpc('excluir_minha_conta');
+  if (error) return falha(error);
+  await supabase.auth.signOut();
+  return ok(undefined);
+}
+
 // ------------------------------------------------------------------ dados da criança
 
 export async function atualizarCrianca(id: string, campos: Partial<Omit<CriancaNuvem, 'id'>>): Promise<Resultado> {

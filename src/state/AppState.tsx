@@ -130,6 +130,8 @@ type Acoes = {
   cadastrarProfissional: (d: DadosProfissional) => Promise<string | null>;
   sair: () => void;
   apagarTudo: () => Promise<void>;
+  /** Exclui a conta na nuvem e apaga os dados deste celular. Devolve o erro em texto, ou null. */
+  excluirConta: () => Promise<string | null>;
   definirHabitos: (h: HabitoId[]) => void;
   definirTrilha: (t: JogoId[], porDia: number) => void;
   concluirTarefa: (habito: HabitoId, r: { acertouDePrimeira: boolean; tentativas: number; ajudas: number; segundos: number }) => void;
@@ -465,6 +467,19 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         await SENHA_LOCAL.apagar();
         await nuvem.sairDaNuvem();
         setE({ ...inicial, tarefaAtual: 0, jogoAtual: 0 });
+      },
+
+      async excluirConta() {
+        if (nuvem.nuvemAtiva) {
+          const r = await nuvem.excluirContaNaNuvem();
+          if (!r.ok) return r.erro;
+        }
+        // Depois da nuvem, limpa o celular (o mesmo que "Apagar os dados deste celular").
+        await AsyncStorage.removeItem(CHAVE);
+        await PIN.apagar();
+        await SENHA_LOCAL.apagar();
+        setE({ ...inicial, tarefaAtual: 0, jogoAtual: 0 });
+        return null;
       },
 
       definirHabitos(habitos) {

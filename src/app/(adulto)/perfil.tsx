@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { ExcluirConta } from '@/components/ExcluirConta';
 import { Tela } from '@/components/Tela';
 import { SeletorIdioma } from '@/components/Bandeira';
 import { Botao, Cartao, Texto, Titulo2 } from '@/components/ui';
@@ -127,14 +128,17 @@ export default function Perfil() {
 
       <Botao variante="secundario" icone="happy-outline" titulo="Voltar ao modo criança" onPress={() => router.replace('/crianca')} />
 
-      <Cartao estilo={{ borderStyle: 'dashed', borderWidth: 2 }}>
-        <Titulo2>Telas de teste (só no protótipo)</Titulo2>
-        <Botao variante="texto" titulo="Vitrine dos jogos (todos os níveis)" onPress={() => router.push('/vitrine')} />
-        <Botao variante="texto" titulo="Ver a tela de erro" onPress={() => router.push('/erro')} />
-        <Botao variante="texto" titulo="Ver o convite do profissional" onPress={() => router.push('/prof/convite')} />
-        <Botao variante="texto" titulo="Ver a pausa" onPress={() => router.push('/pausa')} />
-        <Botao variante="texto" titulo="Ver a abertura de novo" onPress={() => router.replace('/')} />
-      </Cartao>
+      {/* Telas de teste: aparecem só no modo de desenvolvimento, nunca no app das lojas. */}
+      {__DEV__ ? (
+        <Cartao estilo={{ borderStyle: 'dashed', borderWidth: 2 }}>
+          <Titulo2>Telas de teste (só no protótipo)</Titulo2>
+          <Botao variante="texto" titulo="Vitrine dos jogos (todos os níveis)" onPress={() => router.push('/vitrine')} />
+          <Botao variante="texto" titulo="Ver a tela de erro" onPress={() => router.push('/erro')} />
+          <Botao variante="texto" titulo="Ver o convite do profissional" onPress={() => router.push('/prof/convite')} />
+          <Botao variante="texto" titulo="Ver a pausa" onPress={() => router.push('/pausa')} />
+          <Botao variante="texto" titulo="Ver a abertura de novo" onPress={() => router.replace('/')} />
+        </Cartao>
+      ) : null}
 
       <Cartao>
         <Titulo2>Privacidade</Titulo2>
@@ -154,6 +158,8 @@ export default function Perfil() {
         />
         {confirmarApagar ? <Botao variante="texto" titulo="Cancelar" onPress={() => setConfirmarApagar(false)} /> : null}
       </Cartao>
+
+      <ExcluirConta />
 
       <Botao
         variante="perigo"

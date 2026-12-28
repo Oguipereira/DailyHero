@@ -137,6 +137,14 @@ O status de cada módulo (bem / em evolução / precisa reforço) compara **a cr
 - O exemplo do relatório ganhou 4 semanas de dados, uma marca por missão de casa, ajuda diminuindo com o tempo e dias "chateado" mais difíceis, para dar para ver todas as análises.
 - Corrigidos: "Tasks obrigatórias" virou "Missões em casa"; "1 tarefas" virou "1 tarefa".
 
+## Excluir conta e app instalável (28/12)
+
+- **Excluir conta** fica no Perfil dos pais e no fim do painel do profissional, nunca no modo criança. As duas lojas exigem isso em apps com cadastro.
+- São dois toques: o primeiro explica o que será apagado e avisa que não dá para desfazer; o segundo exclui.
+- Na nuvem, a função `excluir_minha_conta` apaga só a conta de quem está logado. As tabelas usam "on delete cascade", então vão junto a criança, as atividades, os vínculos e as observações. Da conta de um profissional saem os vínculos e as observações que ele escreveu; os dados da criança continuam com a família.
+- Identificador do app nas lojas: `br.com.dailyhero.app` (não muda depois de publicado). Só celular por enquanto, sem iPad.
+- As telas de teste do Perfil só aparecem no modo de desenvolvimento.
+
 ## Preciso de pausa (15/10)
 
 - A pausa fica **dentro da lição**: um botão "pausa" sempre visível no topo, ao lado do progresso.

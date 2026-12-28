@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
+import { ExcluirConta } from '@/components/ExcluirConta';
 import { Tela } from '@/components/Tela';
 import { Aviso, BotaoIcone, Segmentado, Selo, Texto } from '@/components/ui';
 import * as nuvem from '@/data/nuvem';
@@ -195,6 +196,8 @@ export default function Painel() {
           </View>
         </View>
       ))}
+
+      <ExcluirConta profissional />
     </Tela>
   );
 }
