@@ -16,6 +16,7 @@ Sem isso o app já funciona em **modo local**. Ligue o Supabase quando família 
 1. No menu da esquerda, abra **SQL Editor** › **New query**.
 2. Abra o arquivo `supabase/migrations/0001_inicial.sql` deste projeto, copie **tudo** e cole lá.
 3. Clique em **Run**. Deve aparecer "Success".
+4. Repita com `supabase/migrations/0002_excluir_conta.sql` (a função que exclui a conta pelo app).
 
 O arquivo cria as tabelas e já liga as regras da LGPD. Por exemplo: o profissional só enxerga a criança depois que a família aprova.
 
