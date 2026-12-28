@@ -144,6 +144,8 @@ O status de cada módulo (bem / em evolução / precisa reforço) compara **a cr
 - Na nuvem, a função `excluir_minha_conta` apaga só a conta de quem está logado. As tabelas usam "on delete cascade", então vão junto a criança, as atividades, os vínculos e as observações. Da conta de um profissional saem os vínculos e as observações que ele escreveu; os dados da criança continuam com a família.
 - Identificador do app nas lojas: `br.com.dailyhero.app` (não muda depois de publicado). Só celular por enquanto, sem iPad.
 - As telas de teste do Perfil só aparecem no modo de desenvolvimento.
+- **Consentimento no cadastro da família:** uma caixa em destaque ("Sou mãe, pai ou responsável legal… autorizo…") precisa ser marcada para enviar. A LGPD pede consentimento específico de um dos pais para dados de crianças e de saúde (arts. 11 e 14). O profissional tem a caixa dele, com o compromisso de sigilo.
+- Termos de Uso e Política de Privacidade abrem as páginas do site (`dailyhero.com.br/termos/` e `/privacidade/`), no login, nos cadastros e no Perfil.
 
 ## Preciso de pausa (15/10)
 

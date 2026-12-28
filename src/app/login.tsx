@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Campo } from '@/components/Campo';
 import { Logo } from '@/components/Logo';
+import { LinksLegais } from '@/components/Legal';
 import { Tela } from '@/components/Tela';
 import { Aviso, Botao, Segmentado, Texto } from '@/components/ui';
 import { useApp } from '@/state/AppState';
@@ -34,9 +35,12 @@ export default function Login() {
     <Tela
       fundo="#FFFFFF"
       rodape={
-        <Texto suave centro tamanho={12}>
-          Ao continuar, você concorda com os Termos de Serviço e a Política de Privacidade.
-        </Texto>
+        <View>
+          <Texto suave centro tamanho={12}>
+            Ao continuar, você concorda com os Termos de Uso e a Política de Privacidade.
+          </Texto>
+          <LinksLegais centro />
+        </View>
       }>
       <View style={styles.marca}>
         <Logo tamanho={96} />

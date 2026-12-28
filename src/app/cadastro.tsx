@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Campo } from '@/components/Campo';
+import { Consentimento } from '@/components/Legal';
 import { Tela } from '@/components/Tela';
 import { Aviso, Botao, Texto } from '@/components/ui';
 import { useApp } from '@/state/AppState';
@@ -31,6 +32,7 @@ function mascaraData(v: string) {
 export default function Cadastro() {
   const app = useApp();
   const [grau, setGrau] = useState<string | null>(null);
+  const [aceite, setAceite] = useState(false);
   const [d, setD] = useState({ nomeResponsavel: '', email: '', senha: '', nomeCrianca: '', nascimento: '', emailProfissional: '' });
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
@@ -66,7 +68,7 @@ export default function Cadastro() {
         aviso ? (
           <Botao titulo={enviando ? 'Entrando…' : 'Já confirmei, entrar'} desativado={enviando} onPress={entrarDepoisDeConfirmar} />
         ) : (
-          <Botao titulo={enviando ? 'Enviando…' : 'Enviar dados'} desativado={enviando} onPress={enviar} />
+          <Botao titulo={enviando ? 'Enviando…' : 'Enviar dados'} desativado={enviando || !aceite} onPress={enviar} />
         )
       }>
       <Etapa n={1} texto="DADOS DO RESPONSÁVEL" />
@@ -113,6 +115,12 @@ export default function Cadastro() {
           Também dá pra adicionar depois, em Perfil, ou usar o código que o profissional te mandar.
         </Texto>
       </View>
+
+      <Consentimento
+        marcado={aceite}
+        onChange={setAceite}
+        texto="Sou mãe, pai ou responsável legal pela criança e autorizo o Daily Hero a guardar e usar os dados dela, inclusive de saúde, para o acompanhamento, como explica a Política de Privacidade."
+      />
 
       {erro ? <Aviso tipo="reforco" texto={erro} /> : null}
       {aviso ? <Aviso tipo="sucesso" texto={aviso} /> : <Aviso texto="Pedimos só o necessário. Os dados da criança ficam protegidos e só quem você autorizar vê." />}
