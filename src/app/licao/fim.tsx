@@ -1,41 +1,52 @@
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
 
-import { BotaoPixel } from '@/components/licao';
-import { Pixel, heroi, rosto } from '@/components/Pixel';
-import { SemanaOfensiva } from '@/components/ui';
-import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
+import { BotaoDuo } from '@/components/BotaoDuo';
+import { Confete } from '@/components/Confete';
+import { CartaoOfensiva } from '@/components/Ofensiva';
+import { HeroiVetor } from '@/heroi/HeroiVetor';
+import type { Chave } from '@/i18n/textos';
+import { useIdioma } from '@/i18n/useIdioma';
 import { useApp, useTrilhaDeHoje, type Sentimento } from '@/state/AppState';
-import { cores, espaco, fontes } from '@/theme/tokens';
+import { duo, espaco, fontes } from '@/theme/tokens';
 
-const CARINHAS: { valor: Sentimento; rotulo: string; rosto: 'feliz' | 'calmo' | 'triste'; pele: string }[] = [
-  { valor: 'bem', rotulo: 'Bem', rosto: 'feliz', pele: '#FFD83D' },
-  { valor: 'mais', rotulo: 'Mais ou menos', rosto: 'calmo', pele: '#8FD3EE' },
-  { valor: 'chateado', rotulo: 'Chateado', rosto: 'triste', pele: '#C4B0FC' },
+type Cara = 'feliz' | 'calmo' | 'triste';
+const CARINHAS: { valor: Sentimento; rotulo: Chave; cara: Cara; cor: string; sombra: string }[] = [
+  { valor: 'bem', rotulo: 'sentiuBem', cara: 'feliz', cor: duo.amarelo, sombra: duo.amareloEscuro },
+  { valor: 'mais', rotulo: 'sentiuMais', cara: 'calmo', cor: duo.azul, sombra: duo.azulEscuro },
+  { valor: 'chateado', rotulo: 'sentiuChateado', cara: 'triste', cor: duo.roxo, sombra: duo.roxoEscuro },
 ];
 
-/** Fim da lição: comemora, soma a ofensiva e pergunta como a criança se sentiu. Sem "jogar de novo". */
+/** Carinha redonda em vetor para "Como você se sentiu hoje?". */
+function Carinha({ cara, cor, sombra, tam }: { cara: Cara; cor: string; sombra: string; tam: number }) {
+  return (
+    <Svg width={tam} height={tam} viewBox="0 0 40 40">
+      <Circle cx={20} cy={21} r={18} fill={sombra} />
+      <Circle cx={20} cy={19} r={18} fill={cor} />
+      <Ellipse cx={14} cy={16} rx={2.6} ry={3.4} fill={duo.tinta} />
+      <Ellipse cx={26} cy={16} rx={2.6} ry={3.4} fill={duo.tinta} />
+      {cara === 'feliz' ? <Path d="M12 23 q8 8 16 0" stroke={duo.tinta} strokeWidth={2.6} strokeLinecap="round" fill="none" /> : null}
+      {cara === 'calmo' ? <Path d="M13.5 25 h13" stroke={duo.tinta} strokeWidth={2.6} strokeLinecap="round" /> : null}
+      {cara === 'triste' ? <Path d="M13 28 q7 -6 14 0" stroke={duo.tinta} strokeWidth={2.6} strokeLinecap="round" fill="none" /> : null}
+    </Svg>
+  );
+}
+
+/** Fim da lição: o herói comemora, a estrela do dia entra na semana e a criança diz como se sentiu. Sem "jogar de novo". */
 export default function Fim() {
   const app = useApp();
-  const trilha = useTrilhaDeHoje();
-  const reduzido = useMovimentoReduzido();
-  const [sentimento, setSentimento] = useState<Sentimento | null>(null);
-  const pulo = useRef(new Animated.Value(0)).current;
-
+  const { t: tr } = useIdioma();
+  const { width } = useWindowDimensions();
+  const [festa, setFesta] = useState(true);
   useEffect(() => {
-    if (reduzido) return;
-    const l = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulo, { toValue: 1, duration: 400, useNativeDriver: true }),
-        Animated.timing(pulo, { toValue: 0, duration: 400, useNativeDriver: true }),
-      ]),
-    );
-    l.start();
-    return () => l.stop();
-  }, [reduzido]);
-
+    const t = setTimeout(() => setFesta(false), 3200);
+    return () => clearTimeout(t);
+  }, []);
+  const trilha = useTrilhaDeHoje();
+  const [sentimento, setSentimento] = useState<Sentimento | null>(null);
   const hoje = new Date().getDay();
   const ofensivaNova = app.licaoConcluidaHoje ? app.ofensiva : app.ofensiva + 1;
 
@@ -46,30 +57,34 @@ export default function Fim() {
 
   return (
     <SafeAreaView style={styles.raiz}>
+      <Confete largura={width} altura={420} />
       <ScrollView contentContainerStyle={styles.corpo}>
-        <Animated.View style={{ alignSelf: 'center', transform: [{ translateY: pulo.interpolate({ inputRange: [0, 1], outputRange: [0, -10] }) }] }}>
-          <Pixel largura={12} altura={16} escala={9} rets={heroi()} />
-        </Animated.View>
+        <View style={{ alignSelf: 'center', height: 190, justifyContent: 'flex-end' }} accessible accessibilityLabel={tr('heroiPulando')}>
+          <HeroiVetor aparencia={app.aparencia} tamanho={124} acao={festa ? 'comemorar' : 'acenar'} />
+        </View>
 
         <View style={{ alignItems: 'center', gap: 6 }}>
           <Text accessibilityRole="header" style={styles.titulo}>
-            Lição completa!
+            {tr('licaoCompleta')}
           </Text>
-          <Text style={styles.sub}>{`Você fez as ${app.habitos.length} tarefas e os ${trilha.length} jogos.`}</Text>
+          <Text style={styles.sub}>{tr('vocefez', { casa: app.habitos.length, jogos: trilha.length })}</Text>
         </View>
 
-        <View style={styles.ofensiva}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text style={styles.ofensivaTitulo}>{`${ofensivaNova} dias seguidos`}</Text>
+        <CartaoOfensiva
+          n={ofensivaNova}
+          dias={app.semana.map((f, i) => f || i === hoje)}
+          hojeIndice={-1}
+          novo={app.licaoConcluidaHoje ? -1 : hoje}
+          frase={tr('maisEstrela')}
+          extra={
             <View style={styles.mais1}>
-              <Text style={styles.mais1Txt}>+1 hoje</Text>
+              <Text style={styles.mais1Txt}>{tr('mais1')}</Text>
             </View>
-          </View>
-          <SemanaOfensiva dias={app.semana.map((f, i) => f || i === hoje)} hojeIndice={-1} escuro />
-        </View>
+          }
+        />
 
         <View style={{ gap: 10 }}>
-          <Text style={styles.pergunta}>Como você se sentiu hoje?</Text>
+          <Text style={styles.pergunta}>{tr('comoSentiu')}</Text>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {CARINHAS.map((c) => {
               const on = sentimento === c.valor;
@@ -79,10 +94,10 @@ export default function Fim() {
                   onPress={() => setSentimento(c.valor)}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: on }}
-                  accessibilityLabel={c.rotulo}
+                  accessibilityLabel={tr(c.rotulo)}
                   style={[styles.carinha, on && styles.carinhaOn]}>
-                  <Pixel largura={16} altura={16} escala={3} rets={rosto(c.rosto, c.pele)} />
-                  <Text style={[styles.carinhaTxt, on && { color: cores.texto }]}>{c.rotulo}</Text>
+                  <Carinha cara={c.cara} cor={c.cor} sombra={c.sombra} tam={46} />
+                  <Text style={[styles.carinhaTxt, on && { color: duo.azul }]}>{tr(c.rotulo)}</Text>
                 </Pressable>
               );
             })}
@@ -90,12 +105,12 @@ export default function Fim() {
         </View>
 
         <View style={styles.aviso}>
-          <Text style={styles.avisoTxt}>O relatório de hoje já foi para sua família e terapeuta.</Text>
+          <Text style={styles.avisoTxt}>{tr('relatorioEnviado')}</Text>
         </View>
 
         <View style={{ gap: 10, marginTop: espaco.s }}>
-          <Text style={styles.ate}>Até amanhã, herói!</Text>
-          <BotaoPixel titulo="Voltar ao início" grande onPress={voltar} />
+          <Text style={styles.ate}>{tr('ateAmanha')}</Text>
+          <BotaoDuo titulo={tr('voltarInicio')} onPress={voltar} />
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -103,31 +118,29 @@ export default function Fim() {
 }
 
 const styles = StyleSheet.create({
-  raiz: { flex: 1, backgroundColor: cores.licaoFundo },
+  raiz: { flex: 1, backgroundColor: duo.branco },
   corpo: { padding: espaco.xl, gap: espaco.l },
-  titulo: { fontFamily: fontes.pixel, fontSize: 36, color: cores.ouroClaro },
-  sub: { fontFamily: fontes.textoForte, fontSize: 16, color: cores.licaoTextoSuave, textAlign: 'center' },
-  ofensiva: { backgroundColor: cores.licaoSuperficie, borderWidth: 3, borderColor: cores.licaoBorda, borderRadius: 10, padding: 14, gap: 12 },
-  ofensivaTitulo: { fontFamily: fontes.pixel, fontSize: 22, color: '#FFFFFF' },
-  mais1: { backgroundColor: cores.ouro, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4 },
-  mais1Txt: { fontFamily: fontes.textoForte, fontSize: 13, color: '#2E1C00' },
-  pergunta: { fontFamily: fontes.pixel, fontSize: 20, color: '#FFFFFF', textAlign: 'center' },
+  titulo: { fontFamily: fontes.titulo, fontSize: 36, color: duo.laranja },
+  sub: { fontFamily: fontes.textoForte, fontSize: 16, color: duo.tintaSuave, textAlign: 'center' },
+  mais1: { backgroundColor: duo.laranja, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 },
+  mais1Txt: { fontFamily: fontes.textoForte, fontSize: 13, color: duo.branco },
+  pergunta: { fontFamily: fontes.titulo, fontSize: 21, color: duo.tinta, textAlign: 'center' },
   carinha: {
     flex: 1,
-    minHeight: 92,
-    borderRadius: 12,
-    borderWidth: 3,
-    borderBottomWidth: 6,
-    borderColor: cores.licaoBorda,
-    backgroundColor: cores.licaoSuperficie,
+    minHeight: 100,
+    borderRadius: 16,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderColor: duo.cinza,
+    backgroundColor: duo.branco,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: 6,
     padding: 6,
   },
-  carinhaOn: { backgroundColor: '#FFFFFF', borderColor: cores.ouroClaro },
-  carinhaTxt: { fontFamily: fontes.pixel, fontSize: 13, color: '#FFFFFF', textAlign: 'center' },
-  aviso: { backgroundColor: '#F1EAFE', borderRadius: 14, padding: 12 },
-  avisoTxt: { fontFamily: fontes.textoForte, fontSize: 14, color: '#4A22A0' },
-  ate: { fontFamily: fontes.pixel, fontSize: 20, color: '#FFFFFF', textAlign: 'center' },
+  carinhaOn: { borderColor: duo.azul, backgroundColor: duo.azulClaro },
+  carinhaTxt: { fontFamily: fontes.textoForte, fontSize: 13, color: duo.tintaSuave, textAlign: 'center' },
+  aviso: { backgroundColor: duo.azulClaro, borderRadius: 14, padding: 12 },
+  avisoTxt: { fontFamily: fontes.textoForte, fontSize: 14, color: duo.azulEscuro, textAlign: 'center' },
+  ate: { fontFamily: fontes.titulo, fontSize: 22, color: duo.tinta, textAlign: 'center' },
 });

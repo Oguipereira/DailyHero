@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Tela } from '@/components/Tela';
+import { SeletorIdioma } from '@/components/Bandeira';
 import { Botao, Cartao, Texto, Titulo2 } from '@/components/ui';
 import { useApp } from '@/state/AppState';
 import { cores, fontes } from '@/theme/tokens';
@@ -92,10 +93,17 @@ export default function Perfil() {
         <Linha icone="keypad-outline" titulo="PIN dos adultos" sub={app.temPin ? 'Trocar o PIN' : 'Ainda não criado · tocar para criar'} onPress={() => router.push({ pathname: '/pin-novo', params: { origem: 'trocar' } })} fundo="#F1EAFE" tinta="#5B2DB8" />
       </Cartao>
 
+      <Cartao estilo={{ gap: 10 }}>
+        <Titulo2>Idioma do modo criança</Titulo2>
+        <Texto suave tamanho={13}>Textos e narração das missões da casa, das tarefas e do início. Os jogos ganham tradução na próxima versão.</Texto>
+        <SeletorIdioma valor={app.idioma} onChange={app.mudarIdioma} rotulo="Idioma do modo criança" />
+      </Cartao>
+
       <Cartao estilo={{ gap: 0 }}>
         <Titulo2>Acessibilidade e ajustes</Titulo2>
         <Ajuste titulo="Animações (inclui a abertura)" valor={app.ajustes.animacoes} onChange={(v) => app.mudarAjuste('animacoes', v)} />
-        <Ajuste titulo="Narração das tarefas (voz)" valor={app.ajustes.narracao} onChange={(v) => app.mudarAjuste('narracao', v)} />
+        <Ajuste titulo="Narração (voz) nas tarefas e jogos" valor={app.ajustes.narracao} onChange={(v) => app.mudarAjuste('narracao', v)} />
+        <Ajuste titulo="Sons suaves nos jogos" valor={app.ajustes.sons} onChange={(v) => app.mudarAjuste('sons', v)} />
         <View style={[styles.ajuste, { flexDirection: 'column', alignItems: 'stretch', gap: 8, paddingVertical: 10 }]}>
           <Text style={styles.ajusteTxt}>Sair da atividade</Text>
           <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -121,6 +129,7 @@ export default function Perfil() {
 
       <Cartao estilo={{ borderStyle: 'dashed', borderWidth: 2 }}>
         <Titulo2>Telas de teste (só no protótipo)</Titulo2>
+        <Botao variante="texto" titulo="Vitrine dos jogos (todos os níveis)" onPress={() => router.push('/vitrine')} />
         <Botao variante="texto" titulo="Ver a tela de erro" onPress={() => router.push('/erro')} />
         <Botao variante="texto" titulo="Ver o convite do profissional" onPress={() => router.push('/prof/convite')} />
         <Botao variante="texto" titulo="Ver a pausa" onPress={() => router.push('/pausa')} />

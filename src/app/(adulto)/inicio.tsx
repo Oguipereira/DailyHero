@@ -5,8 +5,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BotaoPlay } from '@/components/BotaoPlay';
 import { Logo } from '@/components/Logo';
+import { CartaoOfensiva } from '@/components/Ofensiva';
 import { Tela } from '@/components/Tela';
-import { Aviso, BotaoIcone, Cartao, SemanaOfensiva, Texto, Titulo2 } from '@/components/ui';
+import { Aviso, BotaoIcone, Titulo2 } from '@/components/ui';
 import { useApp, useTrilhaDeHoje } from '@/state/AppState';
 import { cores, fontes } from '@/theme/tokens';
 
@@ -45,33 +46,25 @@ export default function Inicio() {
         </Pressable>
       ) : null}
 
-      <Cartao>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View style={styles.fogo}>
-            <Ionicons name="flame" size={22} color="#E07A00" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.ofensiva}>{`${app.ofensiva} dias seguidos`}</Text>
-            <Texto suave tamanho={13}>
-              {app.licaoConcluidaHoje ? 'Lição de hoje feita!' : `Faça a lição de hoje para chegar a ${app.ofensiva + 1}`}
-            </Texto>
-          </View>
-        </View>
-        <SemanaOfensiva dias={app.semana} hojeIndice={hoje} />
-      </Cartao>
+      <CartaoOfensiva
+        n={app.ofensiva}
+        dias={app.semana}
+        hojeIndice={hoje}
+        frase={app.licaoConcluidaHoje ? 'Lição de hoje feita!' : `Faça a lição de hoje para chegar a ${app.ofensiva + 1}`}
+      />
 
       <View style={styles.licao}>
         <Text style={styles.licaoSobre}>ATIVIDADE DIÁRIA</Text>
         <Text style={styles.licaoTitulo}>Dia de herói em casa</Text>
         <View style={styles.licaoItem}>
           <Text style={styles.licaoNum}>1</Text>
-          <Text style={styles.licaoItemTxt}>Tasks obrigatórias</Text>
-          <Text style={styles.licaoQtd}>{`${app.habitos.length} hábitos`}</Text>
+          <Text style={styles.licaoItemTxt}>Missões em casa</Text>
+          <Text style={styles.licaoQtd}>{app.habitos.length === 1 ? '1 missão' : `${app.habitos.length} missões`}</Text>
         </View>
         <View style={styles.licaoItem}>
           <Text style={styles.licaoNum}>2</Text>
           <Text style={styles.licaoItemTxt}>Trilha de estímulos</Text>
-          <Text style={styles.licaoQtd}>{`${trilha.length} jogos`}</Text>
+          <Text style={styles.licaoQtd}>{trilha.length === 1 ? '1 jogo' : `${trilha.length} jogos`}</Text>
         </View>
         <BotaoPlay
           onPress={() => {
@@ -105,12 +98,10 @@ export default function Inicio() {
 }
 
 const styles = StyleSheet.create({
-  fogo: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFF2D4', alignItems: 'center', justifyContent: 'center' },
-  ofensiva: { fontFamily: fontes.titulo, fontSize: 20, color: cores.texto },
   licao: { backgroundColor: cores.primaria, borderRadius: 26, padding: 18, gap: 10 },
   licaoSobre: { fontFamily: fontes.textoForte, fontSize: 12, color: '#D9DAFF', letterSpacing: 0.5 },
   licaoTitulo: { fontFamily: fontes.titulo, fontSize: 24, color: '#FFFFFF', marginBottom: 4 },
-  licaoItem: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#5C60EA', borderRadius: 14, padding: 10 },
+  licaoItem: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: cores.primariaEscura, borderRadius: 14, padding: 10 },
   licaoNum: {
     width: 30,
     height: 30,

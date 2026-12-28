@@ -1,134 +1,108 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { BotaoPixel, CaixaLicao, Surgir } from '@/components/licao';
-import { Pixel, type Ret } from '@/components/Pixel';
 import { cores, fontes } from '@/theme/tokens';
 
-import { REGRAS, embaralhar, type Nivel, type ResultadoJogo } from './regras';
+import { OBJETOS } from './dados';
+import { figurasDaSessao, ordemEmbaralhada } from './geradores';
+import { BotaoDica, CaixaAcerto, CaixaQuase, Instrucao, PedacoSprite, Reacao, useDica, usePlacar, useSons, type EstadoReacao } from './kit';
+import { REGRAS, type Nivel, type ResultadoJogo } from './regras';
 
-/** Figuras 8x8 desenhadas com letras; cada letra é uma cor. */
-const PALETA: Record<string, string> = {
-  a: '#5CC8F2', // céu
-  s: '#FFD83D', // sol
-  v: '#2DBE93', // verde
-  m: '#B4784A', // marrom
-  r: '#FF7A59', // vermelho
-  b: '#FFFFFF', // branco
-  p: '#4B4FE0', // roxo
-  t: '#2A2550', // contorno
-};
+/** Lado do quadro e da figura inteira usada para recortar as peças da bandeja (pontos). */
+const TAM_QUADRO = 240;
+const TAM_PECA = 132;
 
-const FIGURAS: { nome: string; mapa: string[] }[] = [
-  { nome: 'casa', mapa: ['aaaraaaa', 'aarrraaa', 'arrrrraa', 'rrrrrrra', 'abbbbbba', 'abmbbpba', 'abmbbbba', 'vvvvvvvv'] },
-  { nome: 'árvore', mapa: ['aaavvaaa', 'aavvvvaa', 'avvvvvva', 'vvvvvvvv', 'avvvvvva', 'aaamaaaa', 'aaamaaaa', 'vvvvvvvv'] },
-  { nome: 'sol', mapa: ['aaasaaaa', 'asasssaa', 'aassssas', 'ssssssss', 'assssssa', 'saassssa', 'aasasaaa', 'aaaasaaa'] },
-];
-
-function rets(mapa: string[]): Ret[] {
-  const out: Ret[] = [];
-  mapa.forEach((linha, y) => [...linha].forEach((c, x) => out.push([x, y, 1, 1, PALETA[c]])));
-  return out;
-}
-
-/** Recorta uma peça (pedaço da figura) deslocando o desenho dentro de uma janela. */
-function Peca({ mapa, col, lin, cols, lins, tam }: { mapa: string[]; col: number; lin: number; cols: number; lins: number; tam: number }) {
-  const escala = tam / (8 / cols);
-  const alt = (8 / lins) * escala;
-  return (
-    <View style={{ width: tam, height: alt, overflow: 'hidden' }}>
-      <Pixel
-        largura={8}
-        altura={8}
-        escala={escala}
-        rets={rets(mapa)}
-        estilo={{ position: 'absolute', left: -col * tam, top: -lin * alt }}
-      />
-    </View>
-  );
-}
-
-/** Montar figuras (motor fino e coordenação): toque na peça e depois no lugar dela. */
+/**
+ * Montar figuras (motor fino e coordenação): toque na peça e depois no lugar dela.
+ * O desenho clarinho no quadro (guia) vai sumindo com o nível.
+ * Dica: o lugar da peça escolhida "respira"; sem peça escolhida, uma peça da bandeja "respira".
+ */
 export function Figuras({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: ResultadoJogo) => void }) {
-  const rodadas = REGRAS.figuras.rodadas;
-  const nPecas = REGRAS.figuras.pecasPorNivel[nivel];
+  const cfg = REGRAS.figuras.niveis[nivel];
+  const total = REGRAS.figuras.rodadas;
+  const figuras = useMemo(() => figurasDaSessao('montar', total), []);
+  const placar = usePlacar();
+  const tocar = useSons();
   const cols = 2;
-  const lins = nPecas / 2;
-  const inicio = useRef(Date.now()).current;
+  const lins = cfg.pecas / cols;
 
   const [rodada, setRodada] = useState(0);
   const [selecionada, setSelecionada] = useState<number | null>(null);
   const [colocadas, setColocadas] = useState<number[]>([]);
-  const [errosRodada, setErrosRodada] = useState(0);
-  const [errou, setErrou] = useState(false);
-  const [placar, setPlacar] = useState({ acertosDePrimeira: 0, tentativas: 0 });
+  const [errado, setErrado] = useState<number | null>(null);
+  const [vez, setVez] = useState(0);
 
-  const figura = FIGURAS[rodada % FIGURAS.length];
-  const ordem = useMemo(() => {
-    let o = embaralhar(Array.from({ length: nPecas }, (_, i) => i));
-    if (o.every((v, i) => v === i)) o = [...o].reverse();
-    return o;
-  }, [rodada]);
-  const terminou = colocadas.length === nPecas;
+  const figura = figuras[rodada];
+  const ordem = useMemo(() => ordemEmbaralhada(cfg.pecas), [rodada]);
+  const terminou = colocadas.length === cfg.pecas;
+  const naBandeja = ordem.filter((p) => !colocadas.includes(p));
+  const { dica, pedir } = useDica(nivel, !terminou, `${rodada}-${colocadas.length}-${selecionada}`, placar.ajudou);
 
-  const TAM_ALVO = 120;
-  const TAM_PECA = 64;
+  function escolher(p: number) {
+    tocar('toque');
+    setSelecionada(p);
+    setErrado(null);
+  }
 
   function soltarEm(lugar: number) {
     if (selecionada === null || colocadas.includes(lugar)) return;
-    setPlacar((p) => ({ ...p, tentativas: p.tentativas + 1 }));
-    if (selecionada === lugar) {
-      const novas = [...colocadas, lugar];
-      setColocadas(novas);
-      setSelecionada(null);
-      setErrou(false);
-      if (novas.length === nPecas && errosRodada === 0) setPlacar((p) => ({ ...p, acertosDePrimeira: p.acertosDePrimeira + 1 }));
-    } else {
-      setErrou(true);
-      setErrosRodada((n) => n + 1);
+    const certo = selecionada === lugar;
+    placar.tentar(certo);
+    if (!certo) {
+      setErrado(lugar);
+      setVez((v) => v + 1);
+      return;
+    }
+    const novas = [...colocadas, lugar];
+    setColocadas(novas);
+    setSelecionada(null);
+    setErrado(null);
+    setVez((v) => v + 1);
+    if (novas.length === cfg.pecas) {
+      placar.fecharRodada();
+      tocar(rodada + 1 >= total ? 'fim' : 'acerto');
     }
   }
 
   function proxima() {
-    if (rodada + 1 >= rodadas) {
-      onFim({ ...placar, rodadas, ajudas: 0, segundos: Math.round((Date.now() - inicio) / 1000) });
-      return;
-    }
+    if (rodada + 1 >= total) return onFim(placar.resultado(total));
     setRodada((r) => r + 1);
     setColocadas([]);
     setSelecionada(null);
-    setErrosRodada(0);
-    setErrou(false);
+    setErrado(null);
   }
+
+  const alvoDaDica = selecionada ?? naBandeja[0];
+  const estadoLugar = (lugar: number): EstadoReacao => {
+    if (errado === lugar) return 'quase';
+    if (colocadas[colocadas.length - 1] === lugar) return 'acerto';
+    if (dica && selecionada !== null && lugar === selecionada) return 'dica';
+    return 'nada';
+  };
+
+  const larguraLugar = TAM_QUADRO / cols;
+  const alturaLugar = TAM_QUADRO / lins;
 
   return (
     <View style={{ gap: 14 }}>
-      <View style={{ alignItems: 'center', gap: 2 }}>
-        <Text style={styles.pergunta}>{`Monte a ${figura.nome}!`}</Text>
-        <Text style={styles.sub}>{`figura ${rodada + 1} de ${rodadas} · toque na peça e depois no lugar`}</Text>
-      </View>
+      <Instrucao texto={`Monte ${OBJETOS[figura.id].artigo} ${OBJETOS[figura.id].nome}!`} fala={`Monte ${OBJETOS[figura.id].artigo} ${OBJETOS[figura.id].nome}. Toque na peça e depois no lugar dela.`} rodada={rodada} total={total} />
 
-      <View style={styles.alvo}>
+      <View style={styles.quadro} accessible={false}>
         {Array.from({ length: lins }).map((_, l) => (
           <View key={l} style={{ flexDirection: 'row' }}>
             {Array.from({ length: cols }).map((__, c) => {
-              const idx = l * cols + c;
-              const cheio = colocadas.includes(idx);
+              const lugar = l * cols + c;
+              const cheio = colocadas.includes(lugar);
               return (
-                <Pressable
-                  key={c}
-                  onPress={() => soltarEm(idx)}
-                  accessibilityRole="button"
-                  accessibilityLabel={cheio ? 'Lugar preenchido' : `Lugar ${idx + 1}`}
-                  style={[styles.lugar, { width: TAM_ALVO, height: (TAM_ALVO * cols) / lins }]}>
-                  {cheio ? (
-                    <Peca mapa={figura.mapa} col={c} lin={l} cols={cols} lins={lins} tam={TAM_ALVO} />
-                  ) : (
-                    <View style={{ opacity: 0.18 }}>
-                      <Peca mapa={figura.mapa} col={c} lin={l} cols={cols} lins={lins} tam={TAM_ALVO} />
-                    </View>
-                  )}
-                </Pressable>
+                <Reacao key={c} estado={estadoLugar(lugar)} vez={vez} raio={0}>
+                  <Pressable
+                    onPress={() => soltarEm(lugar)}
+                    accessibilityRole="button"
+                    accessibilityLabel={cheio ? 'Lugar preenchido' : `Lugar ${lugar + 1}`}
+                    style={[styles.lugar, { width: larguraLugar, height: alturaLugar }]}>
+                    <PedacoSprite id={figura.id} fundo={figura.fundo} tam={TAM_QUADRO} col={c} lin={l} cols={cols} lins={lins} opacidade={cheio ? 1 : cfg.guia} />
+                  </Pressable>
+                </Reacao>
               );
             })}
           </View>
@@ -136,51 +110,43 @@ export function Figuras({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Result
       </View>
 
       {!terminou ? (
-        <View style={styles.bandeja}>
-          {ordem
-            .filter((i) => !colocadas.includes(i))
-            .map((i) => (
-              <Pressable
-                key={i}
-                onPress={() => setSelecionada(i)}
-                accessibilityRole="button"
-                accessibilityLabel={`Peça ${i + 1}`}
-                accessibilityState={{ selected: selecionada === i }}
-                style={[styles.peca, selecionada === i && styles.pecaSel]}>
-                <Peca mapa={figura.mapa} col={i % cols} lin={Math.floor(i / cols)} cols={cols} lins={lins} tam={TAM_PECA} />
-              </Pressable>
+        <>
+          <Text style={styles.sub}>{selecionada === null ? 'Toque numa peça' : 'Agora toque no lugar dela no quadro'}</Text>
+          <View style={styles.bandeja}>
+            {naBandeja.map((p) => (
+              <Reacao key={`${rodada}-${p}`} estado={dica && selecionada === null && p === alvoDaDica ? 'dica' : 'nada'} vez={vez}>
+                <Pressable
+                  onPress={() => escolher(p)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Peça ${p + 1}`}
+                  accessibilityState={{ selected: selecionada === p }}
+                  style={[styles.peca, selecionada === p && styles.pecaSel]}>
+                  <PedacoSprite id={figura.id} fundo={figura.fundo} tam={TAM_PECA} col={p % cols} lin={Math.floor(p / cols)} cols={cols} lins={lins} />
+                </Pressable>
+              </Reacao>
             ))}
-        </View>
+          </View>
+          <BotaoDica onPress={pedir} />
+        </>
       ) : null}
 
-      {errou && !terminou ? (
-        <Surgir>
-          <CaixaLicao cor="#FFF2D4">
-            <Text style={styles.quase}>Quase! Olhe o desenho clarinho no quadro e procure onde a peça encaixa.</Text>
-          </CaixaLicao>
-        </Surgir>
-      ) : null}
-
+      {errado !== null && !terminou ? <CaixaQuase texto="Olhe o desenho clarinho no quadro e procure onde a peça encaixa." /> : null}
       {terminou ? (
-        <Surgir>
-          <CaixaLicao cor="#DFF7EF">
-            <Text style={styles.ok}>{`Você montou a ${figura.nome}!`}</Text>
-            <BotaoPixel titulo={rodada + 1 >= rodadas ? 'Terminar jogo' : 'Próxima figura'} cor={cores.primaria} tinta="#FFFFFF" onPress={proxima} />
-          </CaixaLicao>
-        </Surgir>
+        <CaixaAcerto
+          titulo={`Você montou ${OBJETOS[figura.id].artigo} ${OBJETOS[figura.id].nome}!`}
+          botao={rodada + 1 >= total ? 'Terminar jogo' : 'Próxima figura'}
+          onPress={proxima}
+        />
       ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  pergunta: { fontFamily: fontes.pixel, fontSize: 24, color: '#FFFFFF' },
-  sub: { fontFamily: fontes.textoForte, fontSize: 13, color: cores.licaoTextoSuave, textAlign: 'center' },
-  alvo: { alignSelf: 'center', borderWidth: 4, borderColor: cores.licaoBorda, backgroundColor: '#FFFFFF' },
-  lugar: { borderWidth: 1, borderColor: '#C9C6F2', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  bandeja: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
+  quadro: { alignSelf: 'center', borderWidth: 4, borderColor: cores.licaoBorda, backgroundColor: '#FFFFFF' },
+  lugar: { borderWidth: 1, borderColor: '#C9C6F2', overflow: 'hidden' },
+  sub: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.licaoTextoSuave, textAlign: 'center' },
+  bandeja: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center' },
   peca: { padding: 4, borderRadius: 10, borderWidth: 3, borderBottomWidth: 6, borderColor: cores.licaoBorda, backgroundColor: '#FFFFFF' },
   pecaSel: { borderColor: cores.ouroClaro, transform: [{ translateY: -4 }] },
-  quase: { fontFamily: fontes.textoForte, fontSize: 15, color: '#6B3E00' },
-  ok: { fontFamily: fontes.pixel, fontSize: 22, color: '#0D4F3E', textAlign: 'center' },
 });

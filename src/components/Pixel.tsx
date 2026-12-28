@@ -37,29 +37,6 @@ export function Pixel({
   );
 }
 
-/** O herói (uma criança) em pixel art, de frente. */
-export function heroi(dx = 0, dy = 0): Ret[] {
-  const r = (x: number, y: number, w: number, h: number, c: string): Ret => [x + dx, y + dy, w, h, c];
-  return [
-    r(1, 8, 10, 7, '#FFB21E'),
-    r(3, 0, 6, 2, '#2A2550'),
-    r(3, 2, 6, 4, '#F2C29A'),
-    r(4, 3, 1, 1, '#2A2550'),
-    r(7, 3, 1, 1, '#2A2550'),
-    r(5, 5, 2, 1, '#C0583A'),
-    r(3, 6, 6, 6, '#4B4FE0'),
-    r(5, 7, 2, 2, '#FFD83D'),
-    r(1, 7, 2, 4, '#4B4FE0'),
-    r(9, 7, 2, 4, '#4B4FE0'),
-    r(1, 11, 2, 1, '#F2C29A'),
-    r(9, 11, 2, 1, '#F2C29A'),
-    r(3, 12, 2, 3, '#2A2550'),
-    r(7, 12, 2, 3, '#2A2550'),
-    r(3, 15, 2, 1, '#FF7A59'),
-    r(7, 15, 2, 1, '#FF7A59'),
-  ];
-}
-
 type Expressao = 'feliz' | 'triste' | 'bravo' | 'assustado' | 'calmo';
 
 /** Rosto 16x16 em pixel art para o Jogo das emoções. */

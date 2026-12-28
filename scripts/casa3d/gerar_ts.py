@@ -1,0 +1,62 @@
+# Copia as imagens para o app e escreve src/casa/casaIso.ts (dados da casa isométrica e do herói 3D).
+import json, shutil, os, sys
+APP = sys.argv[1]
+D = 'saida_casa'
+dest = f'{APP}/assets/casa/iso'
+os.makedirs(dest, exist_ok=True)
+for f in os.listdir(dest): os.remove(f'{dest}/{f}')
+casa = json.load(open(f'{D}/casa.json'))
+shutil.copy(f'{D}/casa_fundo.webp', dest)
+for c in casa['camadas']: shutil.copy(f"{D}/camada_{c['id']}.webp", dest)
+r = lambda v: round(v, 3)
+P = casa['projecao']
+linhas = []
+w = linhas.append
+w('/**')
+w(' * Casa isométrica (maquete 3D renderizada em cores chapadas). ARQUIVO GERADO: não edite à mão.')
+w(' * Para mudar a casa ou o herói: edite os modelos em scripts/casa3d/www/ e rode `python scripts/casa3d/gerar_tudo.py`')
+w(' * (ver docs/GAMIFICACAO.md, seção 10).')
+w(' */')
+w('')
+w('/** Tamanho da imagem da casa, em pixels. */')
+w(f"export const CASA_TAM = [{casa['tamanho'][0]}, {casa['tamanho'][1]}] as const;")
+w(f"export const N = {casa['N']};")
+w(f"/** A casa vai de 0 a CASA - 1; o resto da grade é o quintal. */")
+w(f"export const CASA = {casa['CASA']};")
+w('/** Projeção: ponto da tela (px) = origem + x * X + altura * Y + z * Z (x = coluna, z = linha, em quadradinhos). */')
+w(f"export const PROJ = {{ origem: [{r(P['origem'][0])}, {r(P['origem'][1])}], X: [{r(P['x'][0])}, {r(P['x'][1])}], Y: [{r(P['y'][0])}, {r(P['y'][1])}], Z: [{r(P['z'][0])}, {r(P['z'][1])}] }} as const;")
+w('')
+w("/** '1' = ocupado por móvel. Linha = z (gy), coluna = x (gx). */")
+w('export const OCUPADO = [')
+for l in casa['ocupado']: w(f"  '{l}',")
+w('] as const;')
+w('/** Paredes: pares de quadradinhos vizinhos que não se ligam [x1, z1, x2, z2]. */')
+w('export const BLOQUEIOS: readonly (readonly [number, number, number, number])[] = [')
+for b in casa['bloqueios']: w(f'  [{b[0]}, {b[1]}, {b[2]}, {b[3]}],')
+w('];')
+w(f"export const INICIO = {{ x: {casa['INICIO'][0]}, z: {casa['INICIO'][1]} }};")
+w('')
+w('export const IMG_FUNDO = require(\'../../assets/casa/iso/casa_fundo.webp\');')
+w('')
+w('/** Camadas: móveis e paredes baixas que podem ficar na frente do herói. `caixa` = [x0, z0, x1, z1] no chão; `img` = [x, y, l, a] em px. */')
+w('export const CAMADAS = [')
+for c in sorted(casa['camadas'], key=lambda c: c['ordem']):
+    cx = ', '.join(str(r(v)) for v in c['caixa']); im = ', '.join(str(v) for v in c['img'])
+    w(f"  {{ id: '{c['id']}', ordem: {c['ordem']}, caixa: [{cx}], img: [{im}], fonte: require('../../assets/casa/iso/camada_{c['id']}.webp') }},")
+w('] as const;')
+w('')
+w('/** Objetos da casa: nome falado ao tocar, tarefa que acontece ali, onde o herói para, área e máscara de toque. */')
+w('export type ObjetoIso = {')
+w('  id: string; nome: string; tarefa: string | null; chegada: { x: number; z: number }; pe: readonly [number, number, number, number];')
+w('  toque: readonly [number, number, number, number]; mascara: readonly string[];')
+w('};')
+w(f"export const PASSO_MASCARA = {casa['passoMascara']};")
+w('export const OBJETOS_ISO: readonly ObjetoIso[] = [')
+for o in casa['objetos']:
+    t = 'null' if o['tarefa'] is None else f"'{o['tarefa']}'"
+    w(f"  {{ id: '{o['id']}', nome: '{o['nome']}', tarefa: {t}, chegada: {{ x: {o['chegada'][0]}, z: {o['chegada'][1]} }}, pe: [{', '.join(map(str, o['pe']))}], toque: [{', '.join(map(str, o['toque']))}],")
+    w(f"    mascara: [{', '.join(repr(l) for l in o['mascara'])}] }},")
+w('];')
+w('')
+open(f'{APP}/src/casa/casaIso.ts', 'w').write('\n'.join(linhas) + '\n')
+print('ok', len(casa['camadas']), 'camadas')

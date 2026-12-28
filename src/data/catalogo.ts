@@ -37,20 +37,20 @@ export const HABITOS: Habito[] = [
 
 export const habitoPorId = (id: HabitoId) => HABITOS.find((h) => h.id === id)!;
 
-/** Jogos da trilha de estímulos. Os 3 primeiros são os da versão 1. */
+/** Jogos da trilha de estímulos (docs/GAMIFICACAO.md). Todos com 5 níveis. */
 export type JogoId = 'emocoes' | 'memoria' | 'figuras' | 'associacao' | 'erros' | 'quebra' | 'nomear' | 'organizar';
 
-export type Jogo = { id: JogoId; nome: string; modulo: ModuloId; pronto: boolean };
+export type Jogo = { id: JogoId; nome: string; curto: string; modulo: ModuloId; pronto: boolean };
 
 export const JOGOS: Jogo[] = [
-  { id: 'emocoes', nome: 'Jogo das emoções', modulo: 'socio', pronto: true },
-  { id: 'memoria', nome: 'Jogo da memória', modulo: 'cog', pronto: true },
-  { id: 'figuras', nome: 'Montar figuras', modulo: 'motor', pronto: true },
-  { id: 'associacao', nome: 'Jogo de associação', modulo: 'cog', pronto: false },
-  { id: 'erros', nome: 'Jogo dos 7 erros', modulo: 'cog', pronto: false },
-  { id: 'quebra', nome: 'Quebra-cabeça', modulo: 'motor', pronto: false },
-  { id: 'nomear', nome: 'Nomear objetos', modulo: 'ling', pronto: false },
-  { id: 'organizar', nome: 'Organizar o dia', modulo: 'hab', pronto: false },
+  { id: 'emocoes', nome: 'Jogo das emoções', curto: 'Emoções', modulo: 'socio', pronto: true },
+  { id: 'memoria', nome: 'Jogo da memória', curto: 'Memória', modulo: 'cog', pronto: true },
+  { id: 'associacao', nome: 'O que combina?', curto: 'Associação', modulo: 'cog', pronto: true },
+  { id: 'erros', nome: 'Ache as diferenças', curto: 'Diferenças', modulo: 'cog', pronto: true },
+  { id: 'figuras', nome: 'Montar figuras', curto: 'Montar figuras', modulo: 'motor', pronto: true },
+  { id: 'quebra', nome: 'Quebra-cabeça', curto: 'Quebra-cabeça', modulo: 'motor', pronto: true },
+  { id: 'nomear', nome: 'Nomear objetos', curto: 'Nomear', modulo: 'ling', pronto: true },
+  { id: 'organizar', nome: 'Organizar o dia', curto: 'Organizar o dia', modulo: 'hab', pronto: true },
 ];
 
 export const jogoPorId = (id: JogoId) => JOGOS.find((j) => j.id === id)!;
