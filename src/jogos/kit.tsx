@@ -23,6 +23,7 @@ import { useAppOpcional } from '@/state/AppState';
 import { cores, duo, fontes, modulos } from '@/theme/tokens';
 
 import { DICA_SEG, FISICA, type Nivel, type ResultadoJogo } from './regras';
+import { textosJogo } from './textos';
 import { IMAGENS, IMAGENS_COR } from './imagens';
 import { temVarianteCor, type SpriteId } from './sprites';
 
@@ -90,7 +91,7 @@ export function useSons() {
 /**
  * Fala em voz alta (se a narração estiver ligada no Perfil). `forcar` é para quando a criança aperta o botão de ouvir.
  * `noIdioma`: o texto já vem traduzido, então fala na voz do idioma escolhido.
- * Sem isso, fala em português (os jogos ainda não foram traduzidos; uma voz em inglês lendo
+ * Sem isso, fala em português (para textos que ainda não têm tradução: uma voz em inglês lendo
  * texto em português ficaria incompreensível).
  */
 export function useNarracao(noIdioma = false) {
@@ -113,13 +114,20 @@ export function useNarracao(noIdioma = false) {
   );
 }
 
+/** Frases dos jogos no idioma escolhido no Perfil (português, inglês ou espanhol). */
+export function useTextosJogo() {
+  const idioma = useAppOpcional()?.idioma ?? 'pt';
+  return useMemo(() => textosJogo(idioma), [idioma]);
+}
+
 // ------------------------------------------------------------------ instrução e progresso
 
 /** Pontinhos da rodada: dourado = feita, contorno = agora, apagado = falta. */
 export function PontosRodada({ atual, total }: { atual: number; total: number }) {
+  const tx = useTextosJogo();
   if (total <= 1) return null;
   return (
-    <View style={styles.pontos} accessible accessibilityLabel={`Rodada ${Math.min(atual + 1, total)} de ${total}`}>
+    <View style={styles.pontos} accessible accessibilityLabel={tx.rodada(Math.min(atual + 1, total), total)}>
       {Array.from({ length: total }).map((_, i) => (
         <View key={i} style={[styles.ponto, i < atual && styles.pontoFeito, i === atual && styles.pontoAgora]} />
       ))}
@@ -146,7 +154,8 @@ export function Instrucao({
   /** Mantido por compatibilidade: o visual dos jogos agora é sempre claro. */
   claro?: boolean;
 }) {
-  const falar = useNarracao();
+  const falar = useNarracao(true);
+  const tx = useTextosJogo();
   const dizer = fala ?? texto;
   useEffect(() => {
     falar(dizer);
@@ -157,7 +166,7 @@ export function Instrucao({
         <Text accessibilityRole="header" style={styles.instrucaoTxt}>
           {texto}
         </Text>
-        <Pressable onPress={() => falar(dizer, true)} accessibilityRole="button" accessibilityLabel="Ouvir de novo" hitSlop={6} style={styles.ouvir}>
+        <Pressable onPress={() => falar(dizer, true)} accessibilityRole="button" accessibilityLabel={tx.ouvirDeNovo} hitSlop={6} style={styles.ouvir}>
           <Ionicons name="volume-high" size={22} color={duo.branco} />
         </Pressable>
       </View>
@@ -286,10 +295,11 @@ export function useDica(nivel: Nivel, ativa: boolean, rodada: unknown, aoMostrar
 }
 
 export function BotaoDica({ onPress }: { onPress: () => void }) {
+  const tx = useTextosJogo();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Pedir dica" style={styles.botaoDica}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={tx.pedirDica} style={styles.botaoDica}>
       <Ionicons name="bulb-outline" size={18} color={duo.amareloTexto} />
-      <Text style={styles.botaoDicaTxt}>Pedir dica</Text>
+      <Text style={styles.botaoDicaTxt}>{tx.pedirDica}</Text>
     </Pressable>
   );
 }
@@ -342,21 +352,23 @@ export function usePlacar() {
 // ------------------------------------------------------------------ caixas de resposta
 
 export function CaixaQuase({ texto }: { texto: string }) {
+  const tx = useTextosJogo();
   return (
     <Surgir>
       <View style={[styles.resposta, { backgroundColor: CORES_RESPOSTA.quase.fundo }]}>
-        <Text style={[styles.respTitulo, { color: CORES_RESPOSTA.quase.tinta }]}>Quase!</Text>
+        <Text style={[styles.respTitulo, { color: CORES_RESPOSTA.quase.tinta }]}>{tx.quase}</Text>
         <Text style={[styles.respTxt, { color: CORES_RESPOSTA.quase.tinta }]}>{texto}</Text>
       </View>
     </Surgir>
   );
 }
 
-export function CaixaAcerto({ titulo = 'Isso mesmo!', texto, botao, onPress }: { titulo?: string; texto?: string; botao: string; onPress: () => void }) {
+export function CaixaAcerto({ titulo, texto, botao, onPress }: { titulo?: string; texto?: string; botao: string; onPress: () => void }) {
+  const tx = useTextosJogo();
   return (
     <Surgir>
       <View style={[styles.resposta, { backgroundColor: CORES_RESPOSTA.acerto.fundo }]}>
-        <Text style={[styles.respTitulo, { color: CORES_RESPOSTA.acerto.tinta, textAlign: 'center' }]}>{titulo}</Text>
+        <Text style={[styles.respTitulo, { color: CORES_RESPOSTA.acerto.tinta, textAlign: 'center' }]}>{titulo ?? tx.issoMesmo}</Text>
         {texto ? <Text style={[styles.respTxt, { color: CORES_RESPOSTA.acerto.tinta, textAlign: 'center' }]}>{texto}</Text> : null}
         <BotaoDuo titulo={botao} cor="verde" onPress={onPress} />
       </View>

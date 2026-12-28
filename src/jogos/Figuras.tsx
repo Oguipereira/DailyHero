@@ -3,9 +3,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { duo, fontes } from '@/theme/tokens';
 
-import { OBJETOS } from './dados';
 import { figurasDaSessao, ordemEmbaralhada } from './geradores';
-import { BotaoDica, CaixaAcerto, CaixaQuase, Instrucao, PedacoSprite, Reacao, useDica, usePlacar, useSons, type EstadoReacao } from './kit';
+import { BotaoDica, CaixaAcerto, CaixaQuase, Instrucao, PedacoSprite, Reacao, useDica, usePlacar, useSons, useTextosJogo, type EstadoReacao } from './kit';
 import { REGRAS, type Nivel, type ResultadoJogo } from './regras';
 
 /** Lado do quadro e da figura inteira usada para recortar as peças da bandeja (pontos). */
@@ -18,6 +17,7 @@ const TAM_PECA = 132;
  * Dica: o lugar da peça escolhida "respira"; sem peça escolhida, uma peça da bandeja "respira".
  */
 export function Figuras({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: ResultadoJogo) => void }) {
+  const tx = useTextosJogo();
   const cfg = REGRAS.figuras.niveis[nivel];
   const total = REGRAS.figuras.rodadas;
   const figuras = useMemo(() => figurasDaSessao('montar', total), []);
@@ -85,7 +85,7 @@ export function Figuras({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Result
 
   return (
     <View style={{ gap: 14 }}>
-      <Instrucao texto={`Monte ${OBJETOS[figura.id].artigo} ${OBJETOS[figura.id].nome}!`} fala={`Monte ${OBJETOS[figura.id].artigo} ${OBJETOS[figura.id].nome}. Toque na peça e depois no lugar dela.`} rodada={rodada} total={total} />
+      <Instrucao texto={tx.monte(figura.id)} fala={tx.monteFalaToque(figura.id)} rodada={rodada} total={total} />
 
       <View style={styles.quadro} accessible={false}>
         {Array.from({ length: lins }).map((_, l) => (
@@ -98,7 +98,7 @@ export function Figuras({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Result
                   <Pressable
                     onPress={() => soltarEm(lugar)}
                     accessibilityRole="button"
-                    accessibilityLabel={cheio ? 'Lugar preenchido' : `Lugar ${lugar + 1}`}
+                    accessibilityLabel={cheio ? tx.lugarPreenchido : tx.lugar(lugar + 1)}
                     style={[styles.lugar, { width: larguraLugar, height: alturaLugar }]}>
                     <PedacoSprite id={figura.id} fundo={figura.fundo} tam={TAM_QUADRO} col={c} lin={l} cols={cols} lins={lins} opacidade={cheio ? 1 : cfg.guia} />
                   </Pressable>
@@ -111,14 +111,14 @@ export function Figuras({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Result
 
       {!terminou ? (
         <>
-          <Text style={styles.sub}>{selecionada === null ? 'Toque numa peça' : 'Agora toque no lugar dela no quadro'}</Text>
+          <Text style={styles.sub}>{selecionada === null ? tx.toqueNumaPeca : tx.agoraNoLugar}</Text>
           <View style={styles.bandeja}>
             {naBandeja.map((p) => (
               <Reacao key={`${rodada}-${p}`} estado={dica && selecionada === null && p === alvoDaDica ? 'dica' : 'nada'} vez={vez}>
                 <Pressable
                   onPress={() => escolher(p)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Peça ${p + 1}`}
+                  accessibilityLabel={tx.peca(p + 1)}
                   accessibilityState={{ selected: selecionada === p }}
                   style={[styles.peca, selecionada === p && styles.pecaSel]}>
                   <PedacoSprite id={figura.id} fundo={figura.fundo} tam={TAM_PECA} col={p % cols} lin={Math.floor(p / cols)} cols={cols} lins={lins} />
@@ -130,11 +130,11 @@ export function Figuras({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Result
         </>
       ) : null}
 
-      {errado !== null && !terminou ? <CaixaQuase texto="Olhe o desenho clarinho no quadro e procure onde a peça encaixa." /> : null}
+      {errado !== null && !terminou ? <CaixaQuase texto={tx.quaseFiguras} /> : null}
       {terminou ? (
         <CaixaAcerto
-          titulo={`Você montou ${OBJETOS[figura.id].artigo} ${OBJETOS[figura.id].nome}!`}
-          botao={rodada + 1 >= total ? 'Terminar jogo' : 'Próxima figura'}
+          titulo={tx.voceMontou(figura.id)}
+          botao={rodada + 1 >= total ? tx.terminarJogo : tx.proximaFigura}
           onPress={proxima}
         />
       ) : null}
