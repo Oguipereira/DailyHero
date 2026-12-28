@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { cores, fontes } from '@/theme/tokens';
+import { duo, fontes } from '@/theme/tokens';
 
 import type { Momento } from './dados';
 import { rodadasOrganizar } from './geradores';
@@ -77,7 +77,7 @@ export function Organizar({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Resu
           return (
             <Reacao key={i} estado={m && ultimo ? 'acerto' : 'nada'} vez={vez} estilo={{ flex: 1 }}>
               <View style={[styles.lugar, m && styles.lugarCheio]} accessible accessibilityLabel={`${rotuloLugar(i, n)}: ${m ? m.rotulo : 'vazio'}`}>
-                <Text style={[styles.lugarRotulo, m && { color: '#2E1C00' }]}>{rotuloLugar(i, n)}</Text>
+                <Text style={[styles.lugarRotulo, m && { color: duo.verdeTexto }]}>{rotuloLugar(i, n)}</Text>
                 {m ? <Sprite id={m.id} tam={tamLugar} /> : <Text style={styles.lugarNum}>{i + 1}</Text>}
                 {m ? (
                   <Text style={styles.lugarTxt} numberOfLines={2}>
@@ -123,24 +123,24 @@ export function Organizar({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Resu
 
 const styles = StyleSheet.create({
   lugares: { flexDirection: 'row', gap: 6 },
-  lugar: { minHeight: 112, borderWidth: 3, borderStyle: 'dashed', borderColor: '#4A4590', borderRadius: 10, alignItems: 'center', justifyContent: 'center', padding: 4, gap: 2 },
-  lugarCheio: { backgroundColor: cores.ouro, borderStyle: 'solid', borderColor: cores.licaoBorda },
-  lugarRotulo: { fontFamily: fontes.textoForte, fontSize: 11, color: '#8E89C9', textAlign: 'center' },
-  lugarNum: { fontFamily: fontes.pixel, fontSize: 22, color: '#8E89C9' },
-  lugarTxt: { fontFamily: fontes.textoForte, fontSize: 11, color: '#2E1C00', textAlign: 'center' },
+  lugar: { minHeight: 112, borderWidth: 2, borderStyle: 'dashed', borderColor: duo.cinzaEscuro, borderRadius: 16, alignItems: 'center', justifyContent: 'center', padding: 4, gap: 2 },
+  lugarCheio: { backgroundColor: duo.verdeClaro, borderStyle: 'solid', borderColor: duo.verde },
+  lugarRotulo: { fontFamily: fontes.textoForte, fontSize: 12, color: duo.tintaSuave, textAlign: 'center' },
+  lugarNum: { fontFamily: fontes.titulo, fontSize: 22, color: duo.tintaSuave },
+  lugarTxt: { fontFamily: fontes.textoForte, fontSize: 12, color: duo.verdeTexto, textAlign: 'center' },
   linha: { flexDirection: 'row', gap: 10, justifyContent: 'center' },
   carta: {
     minHeight: 104,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 3,
-    borderBottomWidth: 7,
-    borderColor: cores.licaoBorda,
-    borderRadius: 12,
+    backgroundColor: duo.branco,
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    borderColor: duo.cinza,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 6,
     gap: 4,
   },
-  cartaApertada: { borderBottomWidth: 4, transform: [{ translateY: 3 }] },
-  cartaTxt: { fontFamily: fontes.pixel, fontSize: 14, color: cores.texto, textAlign: 'center' },
+  cartaApertada: { borderBottomWidth: 2, transform: [{ translateY: 3 }] },
+  cartaTxt: { fontFamily: fontes.textoForte, fontSize: 13, color: duo.tinta, textAlign: 'center' },
 });

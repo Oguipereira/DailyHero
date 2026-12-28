@@ -15,11 +15,12 @@ import * as Speech from 'expo-speech';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { BotaoPixel, CaixaLicao, Surgir } from '@/components/licao';
+import { BotaoDuo } from '@/components/BotaoDuo';
+import { Surgir } from '@/components/licao';
 import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
 import { VOZ } from '@/i18n/idiomas';
 import { useAppOpcional } from '@/state/AppState';
-import { cores, fontes } from '@/theme/tokens';
+import { cores, duo, fontes, modulos } from '@/theme/tokens';
 
 import { DICA_SEG, FISICA, type Nivel, type ResultadoJogo } from './regras';
 import { IMAGENS, IMAGENS_COR } from './imagens';
@@ -27,11 +28,11 @@ import { temVarianteCor, type SpriteId } from './sprites';
 
 // ------------------------------------------------------------------ cores das respostas
 
-/** Mesmas cores de resposta em todos os jogos (verde = acertou, laranja = quase). Nunca vermelho. */
+/** Mesmas cores de resposta em todos os jogos (verde = acertou, laranja = quase, azul = dica). Nunca vermelho. */
 export const CORES_RESPOSTA = {
-  acerto: { fundo: '#DFF7EF', borda: '#1A8A69', tinta: '#0D4F3E' },
-  quase: { fundo: '#FFF2D4', borda: '#A85A00', tinta: '#6B3E00' },
-  dica: { borda: cores.ouroClaro },
+  acerto: { fundo: duo.verdeClaro, borda: duo.verde, tinta: duo.verdeTexto },
+  quase: { fundo: modulos.ling.fundo, borda: duo.laranja, tinta: modulos.ling.tinta },
+  dica: { borda: duo.azul },
 } as const;
 
 export type EstadoReacao = 'nada' | 'acerto' | 'quase' | 'dica';
@@ -142,7 +143,7 @@ export function Instrucao({
   fala?: string;
   rodada?: number;
   total?: number;
-  /** Texto escuro, para quando a instrução fica sobre um fundo claro. */
+  /** Mantido por compatibilidade: o visual dos jogos agora é sempre claro. */
   claro?: boolean;
 }) {
   const falar = useNarracao();
@@ -153,11 +154,11 @@ export function Instrucao({
   return (
     <View style={styles.instrucao}>
       <View style={styles.instrucaoLinha}>
-        <Text accessibilityRole="header" style={[styles.instrucaoTxt, claro && { color: cores.texto }]}>
+        <Text accessibilityRole="header" style={styles.instrucaoTxt}>
           {texto}
         </Text>
         <Pressable onPress={() => falar(dizer, true)} accessibilityRole="button" accessibilityLabel="Ouvir de novo" hitSlop={6} style={styles.ouvir}>
-          <Ionicons name="volume-high" size={22} color={cores.ouroClaro} />
+          <Ionicons name="volume-high" size={22} color={duo.branco} />
         </Pressable>
       </View>
       {total ? <PontosRodada atual={rodada ?? 0} total={total} /> : null}
@@ -171,7 +172,7 @@ export function Instrucao({
  * Envolve uma carta/peça e anima conforme o significado (docs/GAMIFICACAO.md → "Linguagem de movimento"):
  * - acerto: cresce 8% e volta + estrela dourada;
  * - quase: inclina 4° e volta devagar;
- * - dica: anel dourado "respirando".
+ * - dica: anel azul "respirando" (o mesmo da tela de tarefa).
  * Com "reduzir movimento": nada se mexe, só bordas e a estrela.
  * `vez` reinicia a animação quando o mesmo estado acontece de novo (ex.: dois "quase" seguidos).
  */
@@ -287,7 +288,7 @@ export function useDica(nivel: Nivel, ativa: boolean, rodada: unknown, aoMostrar
 export function BotaoDica({ onPress }: { onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Pedir dica" style={styles.botaoDica}>
-      <Ionicons name="bulb-outline" size={18} color={cores.ouroClaro} />
+      <Ionicons name="bulb-outline" size={18} color={duo.amareloTexto} />
       <Text style={styles.botaoDicaTxt}>Pedir dica</Text>
     </Pressable>
   );
@@ -343,10 +344,10 @@ export function usePlacar() {
 export function CaixaQuase({ texto }: { texto: string }) {
   return (
     <Surgir>
-      <CaixaLicao cor={CORES_RESPOSTA.quase.fundo}>
+      <View style={[styles.resposta, { backgroundColor: CORES_RESPOSTA.quase.fundo }]}>
         <Text style={[styles.respTitulo, { color: CORES_RESPOSTA.quase.tinta }]}>Quase!</Text>
         <Text style={[styles.respTxt, { color: CORES_RESPOSTA.quase.tinta }]}>{texto}</Text>
-      </CaixaLicao>
+      </View>
     </Surgir>
   );
 }
@@ -354,11 +355,11 @@ export function CaixaQuase({ texto }: { texto: string }) {
 export function CaixaAcerto({ titulo = 'Isso mesmo!', texto, botao, onPress }: { titulo?: string; texto?: string; botao: string; onPress: () => void }) {
   return (
     <Surgir>
-      <CaixaLicao cor={CORES_RESPOSTA.acerto.fundo}>
+      <View style={[styles.resposta, { backgroundColor: CORES_RESPOSTA.acerto.fundo }]}>
         <Text style={[styles.respTitulo, { color: CORES_RESPOSTA.acerto.tinta, textAlign: 'center' }]}>{titulo}</Text>
         {texto ? <Text style={[styles.respTxt, { color: CORES_RESPOSTA.acerto.tinta, textAlign: 'center' }]}>{texto}</Text> : null}
-        <BotaoPixel titulo={botao} cor={cores.primaria} tinta="#FFFFFF" onPress={onPress} />
-      </CaixaLicao>
+        <BotaoDuo titulo={botao} cor="verde" onPress={onPress} />
+      </View>
     </Surgir>
   );
 }
@@ -366,9 +367,10 @@ export function CaixaAcerto({ titulo = 'Isso mesmo!', texto, botao, onPress }: {
 export function CaixaDica({ texto }: { texto: string }) {
   return (
     <Surgir>
-      <CaixaLicao cor={cores.licaoSuperficie} estilo={{ borderColor: cores.ouroClaro }}>
-        <Text style={styles.dicaTxt}>{texto}</Text>
-      </CaixaLicao>
+      <View style={[styles.resposta, styles.caixaDica]}>
+        <Ionicons name="bulb" size={20} color={duo.amareloTexto} />
+        <Text style={[styles.dicaTxt, { flex: 1 }]}>{texto}</Text>
+      </View>
     </Surgir>
   );
 }
@@ -382,7 +384,7 @@ export function CartaSprite({
   rotulo,
   estado,
   vez,
-  fundo = '#FFFFFF',
+  fundo = duo.branco,
   onPress,
   rotuloAcessivel,
 }: {
@@ -450,31 +452,42 @@ export function emLinhas<T>(lista: T[], porLinha: number): T[][] {
 
 const styles = StyleSheet.create({
   pontos: { flexDirection: 'row', gap: 6, justifyContent: 'center' },
-  ponto: { width: 12, height: 12, borderRadius: 3, backgroundColor: '#3B3570' },
-  pontoFeito: { backgroundColor: cores.ouro },
-  pontoAgora: { backgroundColor: 'transparent', borderWidth: 2, borderColor: cores.ouroClaro },
-  instrucao: { alignItems: 'center', gap: 8 },
-  instrucaoLinha: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, flexWrap: 'wrap' },
-  instrucaoTxt: { fontFamily: fontes.pixel, fontSize: 24, color: '#FFFFFF', textAlign: 'center', flexShrink: 1 },
-  ouvir: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: cores.licaoBorda, backgroundColor: cores.licaoSuperficie, alignItems: 'center', justifyContent: 'center' },
-  anel: { position: 'absolute', top: -6, left: -6, right: -6, bottom: -6, borderWidth: 4, borderColor: cores.ouroClaro },
+  ponto: { width: 12, height: 12, borderRadius: 6, backgroundColor: duo.cinza },
+  pontoFeito: { backgroundColor: duo.verde },
+  pontoAgora: { backgroundColor: duo.branco, borderWidth: 2, borderColor: duo.azul },
+  instrucao: { alignItems: 'center', gap: 10 },
+  instrucaoLinha: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, flexWrap: 'wrap' },
+  instrucaoTxt: { fontFamily: fontes.titulo, fontSize: 22, color: duo.tinta, textAlign: 'center', flexShrink: 1 },
+  ouvir: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: duo.azul,
+    borderBottomWidth: 4,
+    borderBottomColor: duo.azulEscuro,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  anel: { position: 'absolute', top: -6, left: -6, right: -6, bottom: -6, borderWidth: 3, borderColor: duo.azul },
   estrela: { position: 'absolute', top: -10, right: -8 },
-  botaoDica: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 14, borderRadius: 12, borderWidth: 2, borderColor: cores.ouroClaro },
-  botaoDicaTxt: { fontFamily: fontes.pixel, fontSize: 16, color: cores.ouroClaro },
-  dicaTxt: { fontFamily: fontes.textoForte, fontSize: 15, color: '#FFF2D4' },
-  respTitulo: { fontFamily: fontes.pixel, fontSize: 22 },
+  botaoDica: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 16, borderRadius: 14, backgroundColor: duo.amareloClaro },
+  botaoDicaTxt: { fontFamily: fontes.textoForte, fontSize: 15, color: duo.amareloTexto },
+  resposta: { borderRadius: 18, padding: 16, gap: 10 },
+  caixaDica: { backgroundColor: duo.amareloClaro, flexDirection: 'row', alignItems: 'center' },
+  dicaTxt: { fontFamily: fontes.textoForte, fontSize: 15, color: duo.amareloTexto },
+  respTitulo: { fontFamily: fontes.titulo, fontSize: 22 },
   respTxt: { fontFamily: fontes.textoForte, fontSize: 15 },
   carta: {
     minHeight: 96,
-    borderWidth: 3,
-    borderBottomWidth: 7,
-    borderColor: cores.licaoBorda,
-    borderRadius: 14,
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    borderColor: duo.cinza,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
     padding: 8,
   },
-  cartaApertada: { borderBottomWidth: 4, transform: [{ translateY: 3 }] },
-  cartaTxt: { fontFamily: fontes.pixel, fontSize: 16, color: cores.texto, textAlign: 'center' },
+  cartaApertada: { borderBottomWidth: 2, transform: [{ translateY: 3 }] },
+  cartaTxt: { fontFamily: fontes.textoForte, fontSize: 14, color: duo.tinta, textAlign: 'center' },
 });

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { cores, fontes } from '@/theme/tokens';
+import { duo, fontes } from '@/theme/tokens';
 
 import { FUNDO_CATEGORIA, OBJETOS } from './dados';
 import { rodadasAssociacao } from './geradores';
@@ -103,7 +103,7 @@ export function Associacao({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Res
 }
 
 const styles = StyleSheet.create({
-  modelo: { alignSelf: 'center', borderWidth: 4, borderColor: cores.licaoBorda, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 28, alignItems: 'center', gap: 6 },
-  modeloTxt: { fontFamily: fontes.pixel, fontSize: 20, color: cores.texto },
+  modelo: { alignSelf: 'center', borderWidth: 2, borderBottomWidth: 5, borderColor: duo.cinza, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 28, alignItems: 'center', gap: 6 },
+  modeloTxt: { fontFamily: fontes.titulo, fontSize: 20, color: duo.tinta },
   linha: { flexDirection: 'row', gap: 10 },
 });

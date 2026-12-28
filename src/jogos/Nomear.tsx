@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { cores, fontes } from '@/theme/tokens';
+import { duo, fontes } from '@/theme/tokens';
 
 import { OBJETOS, comArtigo, type Categoria } from './dados';
 import { rodadasNomear } from './geradores';
@@ -94,7 +94,7 @@ export function Nomear({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Resulta
 }
 
 const styles = StyleSheet.create({
-  palavra: { alignSelf: 'center', backgroundColor: '#FFFFFF', borderWidth: 3, borderBottomWidth: 6, borderColor: cores.licaoBorda, borderRadius: 12, paddingHorizontal: 22, paddingVertical: 8 },
-  palavraTxt: { fontFamily: fontes.pixel, fontSize: 30, color: cores.texto },
+  palavra: { alignSelf: 'center', backgroundColor: duo.branco, borderWidth: 2, borderBottomWidth: 5, borderColor: duo.cinza, borderRadius: 16, paddingHorizontal: 22, paddingVertical: 8 },
+  palavraTxt: { fontFamily: fontes.titulo, fontSize: 30, color: duo.tinta },
   linha: { flexDirection: 'row', gap: 10 },
 });

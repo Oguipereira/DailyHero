@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { cores, fontes } from '@/theme/tokens';
+import { duo, fontes } from '@/theme/tokens';
 
 import { FUNDO_CATEGORIA, OBJETOS } from './dados';
 import { cartasMemoria } from './geradores';
@@ -120,7 +120,7 @@ export function Memoria({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Result
                       </Text>
                     </>
                   ) : (
-                    <Ionicons name="star" size={28} color={cores.ouroClaro} />
+                    <Ionicons name="star" size={28} color={duo.branco} />
                   )}
                 </Pressable>
               </Reacao>
@@ -140,15 +140,15 @@ const styles = StyleSheet.create({
   grade: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 },
   carta: {
     aspectRatio: 0.85,
-    borderWidth: 3,
-    borderBottomWidth: 7,
-    borderColor: cores.licaoBorda,
-    borderRadius: 12,
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    borderColor: duo.cinza,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
     padding: 4,
   },
-  cartaVirada: { backgroundColor: cores.primaria },
-  nome: { fontFamily: fontes.pixel, fontSize: 14, color: cores.texto },
+  cartaVirada: { backgroundColor: duo.azul, borderColor: duo.azulEscuro },
+  nome: { fontFamily: fontes.textoForte, fontSize: 13, color: duo.tinta },
 });

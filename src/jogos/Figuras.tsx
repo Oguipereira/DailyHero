@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { cores, fontes } from '@/theme/tokens';
+import { duo, fontes } from '@/theme/tokens';
 
 import { OBJETOS } from './dados';
 import { figurasDaSessao, ordemEmbaralhada } from './geradores';
@@ -143,10 +143,10 @@ export function Figuras({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Result
 }
 
 const styles = StyleSheet.create({
-  quadro: { alignSelf: 'center', borderWidth: 4, borderColor: cores.licaoBorda, backgroundColor: '#FFFFFF' },
-  lugar: { borderWidth: 1, borderColor: '#C9C6F2', overflow: 'hidden' },
-  sub: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.licaoTextoSuave, textAlign: 'center' },
+  quadro: { alignSelf: 'center', borderWidth: 4, borderColor: duo.cinza, backgroundColor: duo.branco },
+  lugar: { borderWidth: 1, borderColor: duo.cinza, overflow: 'hidden' },
+  sub: { fontFamily: fontes.textoForte, fontSize: 14, color: duo.tintaSuave, textAlign: 'center' },
   bandeja: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center' },
-  peca: { padding: 4, borderRadius: 10, borderWidth: 3, borderBottomWidth: 6, borderColor: cores.licaoBorda, backgroundColor: '#FFFFFF' },
-  pecaSel: { borderColor: cores.ouroClaro, transform: [{ translateY: -4 }] },
+  peca: { padding: 4, borderRadius: 12, borderWidth: 2, borderBottomWidth: 5, borderColor: duo.cinza, backgroundColor: duo.branco },
+  pecaSel: { borderColor: duo.azul, transform: [{ translateY: -4 }] },
 });

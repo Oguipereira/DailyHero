@@ -5,7 +5,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
-import { cores, fontes } from '@/theme/tokens';
+import { duo, fontes } from '@/theme/tokens';
 
 import { OBJETOS } from './dados';
 import { figurasDaSessao, ordemEmbaralhada } from './geradores';
@@ -301,7 +301,7 @@ export function Quebra({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Resulta
 
       {!terminou ? (
         <>
-          <Text style={[styles.status, errado !== null && { color: cores.ouroClaro }]}>
+          <Text style={[styles.status, errado !== null && { color: duo.amareloTexto }]}>
             {errado !== null ? 'Quase! Essa peça é de outro lugar.' : selecionada !== null ? 'Agora toque no lugar dela no quadro' : 'Arraste uma peça (ou toque nela)'}
           </Text>
           <BotaoDica onPress={pedir} />
@@ -314,10 +314,10 @@ export function Quebra({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Resulta
 }
 
 const styles = StyleSheet.create({
-  moldura: { position: 'absolute', borderWidth: 4, borderColor: cores.licaoBorda, backgroundColor: '#FFFFFF' },
-  lugar: { borderWidth: 1, borderColor: '#C9C6F2', overflow: 'hidden' },
+  moldura: { position: 'absolute', borderWidth: 4, borderColor: duo.cinza, backgroundColor: duo.branco },
+  lugar: { borderWidth: 1, borderColor: duo.cinza, overflow: 'hidden' },
   peca: { position: 'absolute', left: 0, top: 0 },
-  pecaBorda: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderWidth: 3, borderColor: cores.licaoBorda },
-  pecaSel: { borderColor: cores.ouroClaro, borderWidth: 4 },
-  status: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.licaoTextoSuave, textAlign: 'center' },
+  pecaBorda: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderWidth: 3, borderColor: duo.cinzaEscuro },
+  pecaSel: { borderColor: duo.azul, borderWidth: 4 },
+  status: { fontFamily: fontes.textoForte, fontSize: 15, color: duo.tintaSuave, textAlign: 'center' },
 });

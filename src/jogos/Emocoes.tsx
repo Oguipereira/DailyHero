@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Pixel, rosto } from '@/components/Pixel';
-import { cores, fontes } from '@/theme/tokens';
+import { duo, fontes } from '@/theme/tokens';
 
 import { rodadasEmocoes } from './geradores';
 import { BotaoDica, CaixaAcerto, CaixaDica, CaixaQuase, Instrucao, Reacao, emLinhas, estiloResposta, useDica, usePlacar, useSons, type EstadoReacao } from './kit';
@@ -104,19 +104,19 @@ export function Emocoes({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Result
 }
 
 const styles = StyleSheet.create({
-  cena: { backgroundColor: '#D6F1FB', borderWidth: 4, borderColor: cores.licaoBorda, borderRadius: 6, padding: 16, alignItems: 'center' },
+  cena: { backgroundColor: duo.azulClaro, borderWidth: 2, borderBottomWidth: 5, borderColor: duo.cinza, borderRadius: 22, padding: 16, alignItems: 'center' },
   linha: { flexDirection: 'row', gap: 10 },
   opcao: {
     minHeight: 110,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 3,
-    borderBottomWidth: 7,
-    borderColor: cores.licaoBorda,
-    borderRadius: 14,
+    backgroundColor: duo.branco,
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    borderColor: duo.cinza,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
     padding: 6,
   },
-  opcaoTxt: { fontFamily: fontes.pixel, fontSize: 17, color: cores.texto, textAlign: 'center' },
+  opcaoTxt: { fontFamily: fontes.textoForte, fontSize: 15, color: duo.tinta, textAlign: 'center' },
 });
