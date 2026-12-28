@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { cores, fontes } from '@/theme/tokens';
+import { duo, fontes } from '@/theme/tokens';
 
 import { cenaDiferencas, type CenaDiferencas } from './geradores';
 import { BotaoDica, CaixaAcerto, CaixaQuase, Instrucao, Reacao, Sprite, estiloResposta, useDica, usePlacar, useSons, type EstadoReacao } from './kit';
 import { REGRAS, type Nivel, type ResultadoJogo } from './regras';
 
-const FUNDO_CENA = '#E1F4FC';
+const FUNDO_CENA = duo.azulClaro;
 
 /**
  * Ache as diferenças (cognitivo: atenção e comparação). A figura de cima é o modelo;
@@ -128,7 +128,7 @@ export function Diferencas({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Res
 }
 
 const styles = StyleSheet.create({
-  rotulo: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.licaoTextoSuave, textAlign: 'center' },
-  quadro: { alignSelf: 'center', backgroundColor: FUNDO_CENA, borderWidth: 4, borderColor: cores.licaoBorda, borderRadius: 10, padding: 4 },
+  rotulo: { fontFamily: fontes.textoForte, fontSize: 14, color: duo.tintaSuave, textAlign: 'center' },
+  quadro: { alignSelf: 'center', backgroundColor: FUNDO_CENA, borderWidth: 2, borderBottomWidth: 5, borderColor: duo.cinza, borderRadius: 18, padding: 4 },
   celula: { alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: 3, borderColor: 'transparent', backgroundColor: FUNDO_CENA },
 });

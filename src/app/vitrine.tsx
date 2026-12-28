@@ -35,7 +35,7 @@ export default function Vitrine() {
     return (
       <SafeAreaView style={{ flex: 1 }}>
         <Pressable onPress={() => setFolha(false)} accessibilityRole="button" accessibilityLabel="Voltar para a vitrine" style={styles.voltar}>
-          <Ionicons name="chevron-back" size={24} color={cores.licaoTextoSuave} />
+          <Ionicons name="chevron-back" size={24} color={cores.texto} />
         </Pressable>
         <FolhaHeroi />
       </SafeAreaView>
@@ -54,7 +54,7 @@ export default function Vitrine() {
       <SafeAreaView style={styles.licao}>
         <View style={styles.topo}>
           <Pressable onPress={sair} accessibilityRole="button" accessibilityLabel="Voltar para a vitrine" style={styles.voltar}>
-            <Ionicons name="chevron-back" size={24} color={cores.licaoTextoSuave} />
+            <Ionicons name="chevron-back" size={24} color={cores.texto} />
           </Pressable>
           <View style={{ flex: 1 }}>
             <Text style={styles.topoTitulo}>{info.curto}</Text>
@@ -97,7 +97,7 @@ export default function Vitrine() {
               accessibilityState={{ selected: nivel === n }}
               accessibilityLabel={`Nível ${n}`}
               style={[styles.nivel, nivel === n && styles.nivelOn]}>
-              <Text style={[styles.nivelTxt, nivel === n && { color: '#FFFFFF' }]}>{n}</Text>
+              <Text style={[styles.nivelTxt, nivel === n && { color: cores.superficie }]}>{n}</Text>
             </Pressable>
           ))}
         </View>
@@ -181,7 +181,7 @@ function VitrineTarefas({ inicial, tirinhaInicial }: { inicial: HabitoId; tirinh
             accessibilityRole="radio"
             accessibilityState={{ selected: id === h.id }}
             style={[styles.chip, id === h.id && styles.nivelOn]}>
-            <Text style={[styles.chipTxt, id === h.id && { color: '#FFFFFF' }]}>{h.nome}</Text>
+            <Text style={[styles.chipTxt, id === h.id && { color: cores.superficie }]}>{h.nome}</Text>
           </Pressable>
         ))}
       </View>
@@ -249,11 +249,11 @@ function ResultadoVitrine({ r, nivel, denovo, sair }: { r: ResultadoJogo; nivel:
 }
 
 const styles = StyleSheet.create({
-  licao: { flex: 1, backgroundColor: cores.licaoFundo },
+  licao: { flex: 1, backgroundColor: cores.superficie },
   topo: { flexDirection: 'row', alignItems: 'center', gap: espaco.m, paddingHorizontal: espaco.xl, paddingTop: espaco.s },
-  voltar: { width: 44, height: 44, borderRadius: 22, backgroundColor: cores.licaoSuperficie, alignItems: 'center', justifyContent: 'center' },
-  topoTitulo: { fontFamily: fontes.pixel, fontSize: 24, color: '#FFFFFF' },
-  topoSub: { fontFamily: fontes.texto, fontSize: 13, color: cores.licaoTextoSuave },
+  voltar: { width: 44, height: 44, borderRadius: 22, backgroundColor: cores.fundo, alignItems: 'center', justifyContent: 'center' },
+  topoTitulo: { fontFamily: fontes.titulo, fontSize: 22, color: cores.texto },
+  topoSub: { fontFamily: fontes.texto, fontSize: 13, color: cores.textoSuave },
   corpo: { padding: espaco.xl, gap: espaco.m },
   niveis: { flexDirection: 'row', gap: 8 },
   nivel: { flex: 1, minHeight: 48, borderRadius: 14, borderWidth: 2, borderColor: cores.borda, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.superficie },
@@ -270,12 +270,12 @@ const styles = StyleSheet.create({
   palcoVitrine: { width: '100%' },
   celula: { width: 72, alignItems: 'center', gap: 2, paddingVertical: 4, borderRadius: 10, backgroundColor: cores.fundo },
   celulaTxt: { fontFamily: fontes.texto, fontSize: 11, color: cores.textoSuave },
-  resultado: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 20, gap: 8 },
-  resultadoTitulo: { fontFamily: fontes.pixel, fontSize: 26, color: cores.texto, textAlign: 'center', marginBottom: 6 },
+  resultado: { backgroundColor: cores.fundo, borderRadius: 20, padding: 20, gap: 8 },
+  resultadoTitulo: { fontFamily: fontes.titulo, fontSize: 24, color: cores.texto, textAlign: 'center', marginBottom: 6 },
   resultadoLinha: { flexDirection: 'row', justifyContent: 'space-between' },
   resultadoK: { fontFamily: fontes.texto, fontSize: 15, color: cores.textoSuave },
   resultadoV: { fontFamily: fontes.textoForte, fontSize: 15, color: cores.texto },
   resultadoEfeito: { fontFamily: fontes.textoForte, fontSize: 14, color: cores.primariaEscura, marginTop: 6 },
   resultadoBotao: { minHeight: 48, borderRadius: 14, backgroundColor: cores.primaria, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
-  resultadoBotaoTxt: { fontFamily: fontes.textoForte, fontSize: 16, color: '#FFFFFF' },
+  resultadoBotaoTxt: { fontFamily: fontes.textoForte, fontSize: 16, color: cores.superficie },
 });
