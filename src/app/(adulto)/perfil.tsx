@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { ExcluirConta } from '@/components/ExcluirConta';
+import { LinksLegais } from '@/components/Legal';
 import { Tela } from '@/components/Tela';
 import { SeletorIdioma } from '@/components/Bandeira';
 import { Botao, Cartao, Texto, Titulo2 } from '@/components/ui';
@@ -142,6 +143,7 @@ export default function Perfil() {
 
       <Cartao>
         <Titulo2>Privacidade</Titulo2>
+        <LinksLegais />
         <Texto suave tamanho={13}>
           {app.nuvemAtiva
             ? `Dados salvos neste celular e na sua conta.${app.pendentesDeEnvio ? ` ${app.pendentesDeEnvio} atividades esperando internet para subir.` : ' Tudo enviado.'}`

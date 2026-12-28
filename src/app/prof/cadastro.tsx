@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Campo } from '@/components/Campo';
+import { Consentimento } from '@/components/Legal';
 import { Tela } from '@/components/Tela';
 import { Aviso, Botao } from '@/components/ui';
 import { useApp } from '@/state/AppState';
@@ -125,12 +126,11 @@ export default function CadastroProfissional() {
             </View>
           </View>
           <Campo rotulo="Clínica ou consultório (opcional)" {...campo('clinica')} />
-          <Pressable onPress={() => setAceite((a) => !a)} accessibilityRole="checkbox" accessibilityState={{ checked: aceite }} style={styles.aceite}>
-            <View style={[styles.caixa, aceite && styles.caixaOn]}>{aceite ? <Text style={{ color: '#FFFFFF', fontFamily: fontes.textoForte }}>✓</Text> : null}</View>
-            <Text style={styles.aceiteTxt}>
-              Li os Termos e a Política de Privacidade e me comprometo a usar os dados de saúde da criança só para o acompanhamento clínico.
-            </Text>
-          </Pressable>
+          <Consentimento
+            marcado={aceite}
+            onChange={setAceite}
+            texto="Li os Termos e a Política de Privacidade e me comprometo a usar os dados de saúde da criança só para o acompanhamento clínico."
+          />
         </>
       )}
       {erro ? <Aviso tipo="reforco" texto={erro} /> : null}
@@ -148,8 +148,4 @@ const styles = StyleSheet.create({
   chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 2, borderColor: cores.borda, justifyContent: 'center' },
   chipOn: { borderColor: cores.primaria, backgroundColor: cores.primariaClara },
   chipTxt: { fontFamily: fontes.texto, fontSize: 14, color: cores.texto },
-  aceite: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', backgroundColor: cores.fundo, borderRadius: 14, padding: 14 },
-  caixa: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: '#C9C9DE', alignItems: 'center', justifyContent: 'center' },
-  caixaOn: { backgroundColor: cores.primaria, borderColor: cores.primaria },
-  aceiteTxt: { flex: 1, fontFamily: fontes.textoForte, fontSize: 13, color: '#3A3960', lineHeight: 18 },
 });
