@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 
 import { TelaLicao } from '@/components/licao';
 import { JOGOS } from '@/data/catalogo';
+import { useTextosJogo } from '@/jogos/kit';
 import { COMPONENTES_JOGO, SEM_ROLAGEM } from '@/jogos/registro';
 import { nivelValido, type ResultadoJogo } from '@/jogos/regras';
 import { useApp, useTrilhaDeHoje } from '@/state/AppState';
@@ -10,6 +11,7 @@ import { useApp, useTrilhaDeHoje } from '@/state/AppState';
 export default function Jogo() {
   const app = useApp();
   const trilha = useTrilhaDeHoje();
+  const tx = useTextosJogo();
   const indice = app.jogoAtual;
   const id = trilha[indice];
   const jogo = id ? JOGOS.find((j) => j.id === id) : undefined;
@@ -30,10 +32,10 @@ export default function Jogo() {
   }
 
   // "Agora / Depois": saber o que vem a seguir deixa a troca de atividade mais tranquila.
-  const subtitulo = `Jogo ${indice + 1} de ${trilha.length} · ${depois ? `depois: ${depois.curto}` : 'último jogo'}`;
+  const subtitulo = `${tx.jogoDe(indice + 1, trilha.length)} · ${depois ? tx.depois(tx.nomeJogo(depois.id)) : tx.ultimoJogo}`;
 
   return (
-    <TelaLicao claro titulo={jogo.curto} subtitulo={subtitulo} progresso={indice} total={trilha.length} rolar={!SEM_ROLAGEM.includes(id)}>
+    <TelaLicao claro titulo={tx.nomeJogo(jogo.id)} subtitulo={subtitulo} progresso={indice} total={trilha.length} rolar={!SEM_ROLAGEM.includes(id)}>
       <Componente key={indice} nivel={nivel} onFim={terminar} />
     </TelaLicao>
   );

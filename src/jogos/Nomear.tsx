@@ -3,22 +3,10 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { duo, fontes } from '@/theme/tokens';
 
-import { OBJETOS, comArtigo, type Categoria } from './dados';
 import { rodadasNomear } from './geradores';
-import { BotaoDica, CaixaAcerto, CaixaDica, CaixaQuase, CartaSprite, Instrucao, emLinhas, useDica, useNarracao, usePlacar, useSons, type EstadoReacao } from './kit';
+import { BotaoDica, CaixaAcerto, CaixaDica, CaixaQuase, CartaSprite, Instrucao, emLinhas, useDica, useNarracao, usePlacar, useSons, useTextosJogo, type EstadoReacao } from './kit';
 import { REGRAS, type Nivel, type ResultadoJogo } from './regras';
 import type { SpriteId } from './sprites';
-
-const ONDE: Record<Categoria, string> = {
-  banheiro: 'fica no banheiro',
-  cozinha: 'fica na cozinha',
-  quarto: 'fica no quarto',
-  brincar: 'a gente usa para brincar ou na escola',
-  natureza: 'a gente vê lá fora',
-  animais: 'é um bichinho',
-};
-const oNome = (id: SpriteId) => `${OBJETOS[id].artigo} ${OBJETOS[id].nome}`;
-const Maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
  * Nomear objetos (linguagem e comunicação, receptiva): ouve a palavra e toca na figura certa.
@@ -26,10 +14,11 @@ const Maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * Sem o nome escrito embaixo das figuras: o objetivo é ligar a palavra ouvida ao desenho.
  */
 export function Nomear({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: ResultadoJogo) => void }) {
+  const tx = useTextosJogo();
   const rodadas = useMemo(() => rodadasNomear(nivel), []);
   const placar = usePlacar();
   const tocar = useSons();
-  const falar = useNarracao();
+  const falar = useNarracao(true);
 
   const [i, setI] = useState(0);
   const [escolha, setEscolha] = useState<SpriteId | null>(null);
@@ -47,8 +36,8 @@ export function Nomear({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Resulta
     if (certo) {
       placar.fecharRodada();
       tocar(i + 1 >= rodadas.length ? 'fim' : 'acerto');
-      falar(`Isso! ${Maiuscula(oNome(id))}.`);
-    } else falar(`Esse é ${oNome(id)}.`);
+      falar(tx.issoObjeto(id));
+    } else falar(tx.esseE(id));
   }
 
   function proxima() {
@@ -68,26 +57,26 @@ export function Nomear({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Resulta
 
   return (
     <View style={{ gap: 14 }}>
-      <Instrucao texto={`Toque ${comArtigo(r.certa)}`} rodada={i} total={rodadas.length} />
+      <Instrucao texto={tx.toqueNo(r.certa)} rodada={i} total={rodadas.length} />
       <View style={styles.palavra}>
-        <Text style={styles.palavraTxt}>{OBJETOS[r.certa].nome}</Text>
+        <Text style={styles.palavraTxt}>{tx.nome(r.certa)}</Text>
       </View>
 
       <View style={{ gap: 10 }}>
         {emLinhas(r.opcoes, porLinha).map((linha, k) => (
           <View key={k} style={styles.linha}>
             {linha.map((id) => (
-              <CartaSprite key={id} id={id} tam={tam} rotuloAcessivel={OBJETOS[id].nome} estado={estadoDe(id)} vez={vez} onPress={() => escolher(id)} />
+              <CartaSprite key={id} id={id} tam={tam} rotuloAcessivel={tx.nome(id)} estado={estadoDe(id)} vez={vez} onPress={() => escolher(id)} />
             ))}
           </View>
         ))}
       </View>
 
       {!acertou ? <BotaoDica onPress={pedir} /> : null}
-      {dica && !acertou ? <CaixaDica texto={`Dica: ${oNome(r.certa)} ${ONDE[OBJETOS[r.certa].categoria]}.`} /> : null}
-      {escolha && !acertou ? <CaixaQuase texto={`Esse é ${oNome(escolha)}. Procure ${oNome(r.certa)}.`} /> : null}
+      {dica && !acertou ? <CaixaDica texto={tx.dicaOnde(r.certa)} /> : null}
+      {escolha && !acertou ? <CaixaQuase texto={tx.quaseNomear(escolha, r.certa)} /> : null}
       {acertou ? (
-        <CaixaAcerto titulo="Isso mesmo!" texto={`${Maiuscula(oNome(r.certa))}.`} botao={i + 1 >= rodadas.length ? 'Terminar jogo' : 'Próxima'} onPress={proxima} />
+        <CaixaAcerto texto={tx.objetoComPonto(r.certa)} botao={i + 1 >= rodadas.length ? tx.terminarJogo : tx.proxima} onPress={proxima} />
       ) : null}
     </View>
   );

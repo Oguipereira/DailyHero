@@ -7,9 +7,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useMovimentoReduzido } from '@/hooks/useMovimentoReduzido';
 import { duo, fontes } from '@/theme/tokens';
 
-import { OBJETOS } from './dados';
 import { figurasDaSessao, ordemEmbaralhada } from './geradores';
-import { BotaoDica, CaixaAcerto, Instrucao, PedacoSprite, Reacao, useDica, usePlacar, useSons, type EstadoReacao } from './kit';
+import { BotaoDica, CaixaAcerto, Instrucao, PedacoSprite, Reacao, useDica, usePlacar, useSons, useTextosJogo, type EstadoReacao } from './kit';
 import { FISICA, REGRAS, type Nivel, type ResultadoJogo } from './regras';
 import type { SpriteId } from './sprites';
 
@@ -61,6 +60,7 @@ function PecaArrastavel({
   aoErrar: (lugar: number) => void;
   aoTocar: (p: number) => void;
 }) {
+  const tx = useTextosJogo();
   const reduzido = useMovimentoReduzido();
   const w = tam / cols;
   const h = tam / lins;
@@ -141,7 +141,7 @@ function PecaArrastavel({
         style={[styles.peca, { width: w, height: h }, estilo]}
         accessible
         accessibilityRole="button"
-        accessibilityLabel={colocada ? 'Peça encaixada' : `Peça ${p + 1}`}
+        accessibilityLabel={colocada ? tx.pecaEncaixada : tx.peca(p + 1)}
         accessibilityState={{ selected: selecionada }}>
         <Reacao estado={estado} vez={vez} raio={4}>
           <PedacoSprite id={figura.id} fundo={figura.fundo} tam={tam} col={p % cols} lin={Math.floor(p / cols)} cols={cols} lins={lins} />
@@ -154,6 +154,7 @@ function PecaArrastavel({
 
 /** Quebra-cabeça (motor fino e coordenação): arrastar as peças até o lugar. O ímã diminui com o nível. */
 export function Quebra({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: ResultadoJogo) => void }) {
+  const tx = useTextosJogo();
   const cfg = REGRAS.quebra.niveis[nivel];
   const total = REGRAS.quebra.rodadas;
   const n = cfg.cols * cfg.lins;
@@ -250,8 +251,8 @@ export function Quebra({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Resulta
   return (
     <View style={{ gap: 12 }}>
       <Instrucao
-        texto={`Monte ${OBJETOS[figura.id].artigo} ${OBJETOS[figura.id].nome}!`}
-        fala={`Monte ${OBJETOS[figura.id].artigo} ${OBJETOS[figura.id].nome}. Arraste cada peça até o lugar dela.`}
+        texto={tx.monte(figura.id)}
+        fala={tx.monteFalaArraste(figura.id)}
         rodada={rodada}
         total={total}
       />
@@ -262,7 +263,7 @@ export function Quebra({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Resulta
             <View style={[styles.moldura, { left: x0 - 4, top: -4, width: tam + 8, height: tam + 8 }]} />
             {alvos.map((a, lugar) => (
               <Reacao key={`${rodada}-l${lugar}`} estado={estadoLugar(lugar)} vez={vez} raio={0} estilo={{ position: 'absolute', left: a.x - w / 2, top: a.y - h / 2 }}>
-                <Pressable onPress={() => tocarLugar(lugar)} accessibilityRole="button" accessibilityLabel={`Lugar ${lugar + 1}`} style={[styles.lugar, { width: w, height: h }]}>
+                <Pressable onPress={() => tocarLugar(lugar)} accessibilityRole="button" accessibilityLabel={tx.lugar(lugar + 1)} style={[styles.lugar, { width: w, height: h }]}>
                   {cfg.guia > 0 ? (
                     <PedacoSprite id={figura.id} fundo={figura.fundo} tam={tam} col={lugar % cfg.cols} lin={Math.floor(lugar / cfg.cols)} cols={cfg.cols} lins={cfg.lins} opacidade={cfg.guia} />
                   ) : null}
@@ -302,12 +303,12 @@ export function Quebra({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Resulta
       {!terminou ? (
         <>
           <Text style={[styles.status, errado !== null && { color: duo.amareloTexto }]}>
-            {errado !== null ? 'Quase! Essa peça é de outro lugar.' : selecionada !== null ? 'Agora toque no lugar dela no quadro' : 'Arraste uma peça (ou toque nela)'}
+            {errado !== null ? tx.quaseQuebra : selecionada !== null ? tx.agoraNoLugar : tx.arrasteUmaPeca}
           </Text>
           <BotaoDica onPress={pedir} />
         </>
       ) : (
-        <CaixaAcerto titulo={`Você montou ${OBJETOS[figura.id].artigo} ${OBJETOS[figura.id].nome}!`} botao={rodada + 1 >= total ? 'Terminar jogo' : 'Próxima figura'} onPress={proxima} />
+        <CaixaAcerto titulo={tx.voceMontou(figura.id)} botao={rodada + 1 >= total ? tx.terminarJogo : tx.proximaFigura} onPress={proxima} />
       )}
     </View>
   );

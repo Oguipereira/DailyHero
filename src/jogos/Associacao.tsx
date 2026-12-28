@@ -5,24 +5,13 @@ import { duo, fontes } from '@/theme/tokens';
 
 import { FUNDO_CATEGORIA, OBJETOS } from './dados';
 import { rodadasAssociacao } from './geradores';
-import { BotaoDica, CaixaAcerto, CaixaDica, CaixaQuase, CartaSprite, Instrucao, Sprite, emLinhas, useDica, usePlacar, useSons, type EstadoReacao } from './kit';
+import { BotaoDica, CaixaAcerto, CaixaDica, CaixaQuase, CartaSprite, Instrucao, Sprite, emLinhas, useDica, usePlacar, useSons, useTextosJogo, type EstadoReacao } from './kit';
 import { REGRAS, type Nivel, type ResultadoJogo } from './regras';
 import type { SpriteId } from './sprites';
 
-/** Por que cada par combina (aparece no "Isso mesmo!"). */
-const PORQUE: Record<string, string> = {
-  'escova+pasta': 'A gente usa as duas para escovar os dentes.',
-  'meia+sapato': 'Primeiro a meia, depois o sapato.',
-  'colher+prato': 'A gente usa os dois para comer.',
-  'cama+travesseiro': 'O travesseiro fica na cama.',
-  'lapis+livro': 'Os dois são da escola.',
-  'sabonete+toalha': 'Primeiro lava com sabonete, depois seca com a toalha.',
-};
-const porque = (a: SpriteId, b: SpriteId) => PORQUE[[a, b].sort().join('+')] ?? '';
-const oNome = (id: SpriteId) => `${OBJETOS[id].artigo} ${OBJETOS[id].nome}`;
-
 /** Jogo de associação (cognitivo): o que combina com este objeto? Liga os objetos ao uso no dia a dia. */
 export function Associacao({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: ResultadoJogo) => void }) {
+  const tx = useTextosJogo();
   const cfg = REGRAS.associacao.niveis[nivel];
   const rodadas = useMemo(() => rodadasAssociacao(nivel), []);
   const placar = usePlacar();
@@ -61,11 +50,11 @@ export function Associacao({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Res
 
   return (
     <View style={{ gap: 14 }}>
-      <Instrucao texto={`O que combina com ${oNome(r.modelo)}?`} rodada={i} total={rodadas.length} />
+      <Instrucao texto={tx.combinaCom(r.modelo)} rodada={i} total={rodadas.length} />
 
-      <View style={[styles.modelo, { backgroundColor: FUNDO_CATEGORIA[OBJETOS[r.modelo].categoria] }]} accessible accessibilityLabel={OBJETOS[r.modelo].nome}>
+      <View style={[styles.modelo, { backgroundColor: FUNDO_CATEGORIA[OBJETOS[r.modelo].categoria] }]} accessible accessibilityLabel={tx.nome(r.modelo)}>
         <Sprite id={r.modelo} tam={120} />
-        {cfg.nomeEscrito ? <Text style={styles.modeloTxt}>{OBJETOS[r.modelo].nome}</Text> : null}
+        {cfg.nomeEscrito ? <Text style={styles.modeloTxt}>{tx.nome(r.modelo)}</Text> : null}
       </View>
 
       <View style={{ gap: 10 }}>
@@ -76,8 +65,8 @@ export function Associacao({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Res
                 key={id}
                 id={id}
                 tam={60}
-                rotulo={cfg.nomeEscrito ? OBJETOS[id].nome : undefined}
-                rotuloAcessivel={OBJETOS[id].nome}
+                rotulo={cfg.nomeEscrito ? tx.nome(id) : undefined}
+                rotuloAcessivel={tx.nome(id)}
                 estado={estadoDe(id)}
                 vez={vez}
                 onPress={() => escolher(id)}
@@ -88,13 +77,12 @@ export function Associacao({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Res
       </View>
 
       {!acertou ? <BotaoDica onPress={pedir} /> : null}
-      {dica && !acertou ? <CaixaDica texto={`Dica: pense quando a gente usa ${oNome(r.modelo)}.`} /> : null}
-      {escolha && !acertou ? <CaixaQuase texto={`Esse não combina com ${oNome(r.modelo)}. Tente outro.`} /> : null}
+      {dica && !acertou ? <CaixaDica texto={tx.dicaPense(r.modelo)} /> : null}
+      {escolha && !acertou ? <CaixaQuase texto={tx.naoCombina(r.modelo)} /> : null}
       {acertou ? (
         <CaixaAcerto
-          titulo="Isso mesmo!"
-          texto={porque(r.modelo, r.certa)}
-          botao={i + 1 >= rodadas.length ? 'Terminar jogo' : 'Próxima'}
+          texto={tx.porque(r.modelo, r.certa)}
+          botao={i + 1 >= rodadas.length ? tx.terminarJogo : tx.proxima}
           onPress={proxima}
         />
       ) : null}

@@ -6,7 +6,7 @@ import { duo, fontes } from '@/theme/tokens';
 
 import { FUNDO_CATEGORIA, OBJETOS } from './dados';
 import { cartasMemoria } from './geradores';
-import { BotaoDica, CaixaAcerto, CaixaQuase, Instrucao, Reacao, Sprite, estiloResposta, useDica, usePlacar, useSons, type EstadoReacao } from './kit';
+import { BotaoDica, CaixaAcerto, CaixaQuase, Instrucao, Reacao, Sprite, estiloResposta, useDica, usePlacar, useSons, useTextosJogo, type EstadoReacao } from './kit';
 import { REGRAS, type Nivel, type ResultadoJogo } from './regras';
 
 /** Tempo com as duas cartas diferentes abertas antes de virarem de volta. */
@@ -18,6 +18,7 @@ const VIRAR_DE_VOLTA_MS = 1000;
  * Dica: depois de abrir uma carta, o par dela "respira" com o anel dourado.
  */
 export function Memoria({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: ResultadoJogo) => void }) {
+  const tx = useTextosJogo();
   const cfg = REGRAS.memoria.niveis[nivel];
   const cartas = useMemo(() => cartasMemoria(nivel), []);
   const nPares = cartas.length / 2;
@@ -88,8 +89,8 @@ export function Memoria({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Result
   return (
     <View style={{ gap: 14 }}>
       <Instrucao
-        texto={previa ? 'Olhe bem cada carta!' : 'Ache os pares!'}
-        fala={previa ? 'Olhe bem onde está cada carta.' : 'Agora ache os pares.'}
+        texto={previa ? tx.olheCadaCarta : tx.achePares}
+        fala={previa ? tx.olheCadaCartaFala : tx.acheParesFala}
         rodada={achadas.length}
         total={nPares}
       />
@@ -106,7 +107,7 @@ export function Memoria({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Result
                   onPress={() => virar(i)}
                   disabled={previa}
                   accessibilityRole="button"
-                  accessibilityLabel={visivel ? OBJETOS[c.id].nome : 'Carta virada'}
+                  accessibilityLabel={visivel ? tx.nome(c.id) : tx.cartaVirada}
                   style={[
                     styles.carta,
                     visivel ? { backgroundColor: FUNDO_CATEGORIA[OBJETOS[c.id].categoria] } : styles.cartaVirada,
@@ -116,7 +117,7 @@ export function Memoria({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Result
                     <>
                       <Sprite id={c.id} tam={tamSprite} />
                       <Text style={styles.nome} numberOfLines={1}>
-                        {OBJETOS[c.id].nome}
+                        {tx.nome(c.id)}
                       </Text>
                     </>
                   ) : (
@@ -130,8 +131,8 @@ export function Memoria({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Result
       </View>
 
       {!previa && !terminou && abertas.length === 1 ? <BotaoDica onPress={pedir} /> : null}
-      {errou && !terminou ? <CaixaQuase texto="Não é par. Tente lembrar onde estava a outra." /> : null}
-      {terminou ? <CaixaAcerto titulo="Achou todos!" botao="Terminar jogo" onPress={() => onFim(placar.resultado(nPares))} /> : null}
+      {errou && !terminou ? <CaixaQuase texto={tx.naoEPar} /> : null}
+      {terminou ? <CaixaAcerto titulo={tx.achouTodos} botao={tx.terminarJogo} onPress={() => onFim(placar.resultado(nPares))} /> : null}
     </View>
   );
 }

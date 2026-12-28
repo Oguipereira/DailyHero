@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-na
 import { duo, fontes } from '@/theme/tokens';
 
 import { cenaDiferencas, type CenaDiferencas } from './geradores';
-import { BotaoDica, CaixaAcerto, CaixaQuase, Instrucao, Reacao, Sprite, estiloResposta, useDica, usePlacar, useSons, type EstadoReacao } from './kit';
+import { BotaoDica, CaixaAcerto, CaixaQuase, Instrucao, Reacao, Sprite, estiloResposta, useDica, usePlacar, useSons, useTextosJogo, type EstadoReacao } from './kit';
 import { REGRAS, type Nivel, type ResultadoJogo } from './regras';
 
 const FUNDO_CENA = duo.azulClaro;
@@ -15,6 +15,7 @@ const FUNDO_CENA = duo.azulClaro;
  * Ao achar, o lugar fica verde nas duas figuras, para ligar uma à outra.
  */
 export function Diferencas({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: ResultadoJogo) => void }) {
+  const tx = useTextosJogo();
   const total = REGRAS.diferencas.rodadas;
   const cenas = useMemo<CenaDiferencas[]>(() => Array.from({ length: total }, () => cenaDiferencas(nivel)), []);
   const placar = usePlacar();
@@ -88,7 +89,7 @@ export function Diferencas({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Res
                 <Pressable
                   onPress={() => tocarLugar(i)}
                   accessibilityRole="button"
-                  accessibilityLabel={achada ? 'Diferença encontrada' : `Lugar ${i + 1}`}
+                  accessibilityLabel={achada ? tx.diferencaEncontrada : tx.lugar(i + 1)}
                   style={[...estiloCelula, errado === i && estiloResposta('quase')]}>
                   {conteudo}
                 </Pressable>
@@ -103,23 +104,23 @@ export function Diferencas({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Res
   return (
     <View style={{ gap: 12 }}>
       <Instrucao
-        texto={nDifs === 1 ? 'Ache a diferença!' : `Ache as ${nDifs} diferenças!`}
-        fala="Compare as duas figuras. Toque, na de baixo, no que está diferente."
+        texto={tx.acheDiferencas(nDifs)}
+        fala={tx.diferencasFala}
         rodada={rodada}
         total={total}
       />
 
-      <Text style={styles.rotulo}>Modelo</Text>
+      <Text style={styles.rotulo}>{tx.modelo}</Text>
       {grade('modelo')}
-      <Text style={styles.rotulo}>{`Toque aqui no que mudou · achou ${achadas.length} de ${nDifs}`}</Text>
+      <Text style={styles.rotulo}>{tx.toqueNoQueMudou(achadas.length, nDifs)}</Text>
       {grade('copia')}
 
       {!terminou ? <BotaoDica onPress={pedir} /> : null}
-      {errado !== null && !terminou ? <CaixaQuase texto="Esse está igual ao de cima. Compare de novo." /> : null}
+      {errado !== null && !terminou ? <CaixaQuase texto={tx.quaseDiferenca} /> : null}
       {terminou ? (
         <CaixaAcerto
-          titulo={nDifs === 1 ? 'Achou a diferença!' : `Achou as ${nDifs}!`}
-          botao={rodada + 1 >= total ? 'Terminar jogo' : 'Próxima figura'}
+          titulo={tx.achouDiferencas(nDifs)}
+          botao={rodada + 1 >= total ? tx.terminarJogo : tx.proximaFigura}
           onPress={proxima}
         />
       ) : null}

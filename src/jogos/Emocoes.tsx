@@ -5,22 +5,24 @@ import { Pixel, rosto } from '@/components/Pixel';
 import { duo, fontes } from '@/theme/tokens';
 
 import { rodadasEmocoes } from './geradores';
-import { BotaoDica, CaixaAcerto, CaixaDica, CaixaQuase, Instrucao, Reacao, emLinhas, estiloResposta, useDica, usePlacar, useSons, type EstadoReacao } from './kit';
+import { BotaoDica, CaixaAcerto, CaixaDica, CaixaQuase, Instrucao, Reacao, emLinhas, estiloResposta, useDica, usePlacar, useSons, useTextosJogo, type EstadoReacao } from './kit';
 import { REGRAS, type Emocao, type Nivel, type ResultadoJogo } from './regras';
 
 /** Rótulo, cor de pele (pista visual nos níveis 1 e 2) e o que olhar no rosto. */
-const INFO: Record<Emocao, { rotulo: string; pele: string; pista: string }> = {
-  feliz: { rotulo: 'Feliz', pele: '#FFD83D', pista: 'a boca virada para cima' },
-  triste: { rotulo: 'Triste', pele: '#8FD3EE', pista: 'a boca para baixo e a lágrima' },
-  bravo: { rotulo: 'Bravo', pele: '#FF9A7A', pista: 'as sobrancelhas apertadas' },
-  assustado: { rotulo: 'Assustado', pele: '#C4B0FC', pista: 'os olhos grandes e a boca redonda' },
-  calmo: { rotulo: 'Calmo', pele: '#9EE6C9', pista: 'os olhos fechadinhos e a boca reta' },
+/** Cor do rosto de cada emoção (pista visual nos níveis fáceis). Os nomes e as pistas estão em textos.ts. */
+const PELE: Record<Emocao, string> = {
+  feliz: '#FFD83D',
+  triste: '#8FD3EE',
+  bravo: '#FF9A7A',
+  assustado: '#C4B0FC',
+  calmo: '#9EE6C9',
 };
 /** Do nível 3 em diante a cor deixa de ajudar: só a expressão conta. */
 const PELE_NEUTRA = '#F2C29A';
 
 /** Jogo das emoções (socioemocional): vê um rosto e escolhe como a pessoa se sente. */
 export function Emocoes({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: ResultadoJogo) => void }) {
+  const tx = useTextosJogo();
   const rodadas = useMemo(() => rodadasEmocoes(nivel), []);
   const cfg = REGRAS.emocoes.niveis[nivel];
   const placar = usePlacar();
@@ -32,7 +34,7 @@ export function Emocoes({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Result
   const r = rodadas[i];
   const acertou = escolha === r.certa;
   const { dica, pedir } = useDica(nivel, !acertou, i, placar.ajudou);
-  const pele = (e: Emocao) => (cfg.corComoPista ? INFO[e].pele : PELE_NEUTRA);
+  const pele = (e: Emocao) => (cfg.corComoPista ? PELE[e] : PELE_NEUTRA);
 
   function escolher(e: Emocao) {
     if (acertou) return;
@@ -60,9 +62,9 @@ export function Emocoes({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Result
 
   return (
     <View style={{ gap: 14 }}>
-      <Instrucao texto="Como ele está se sentindo?" rodada={i} total={rodadas.length} />
+      <Instrucao texto={tx.comoSeSente} rodada={i} total={rodadas.length} />
 
-      <View style={styles.cena} accessible accessibilityLabel="Rosto de uma criança">
+      <View style={styles.cena} accessible accessibilityLabel={tx.rostoCrianca}>
         <Pixel largura={16} altura={16} escala={10} rets={rosto(r.certa, pele(r.certa))} />
       </View>
 
@@ -76,11 +78,11 @@ export function Emocoes({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Result
                   <Pressable
                     onPress={() => escolher(e)}
                     accessibilityRole="button"
-                    accessibilityLabel={INFO[e].rotulo}
+                    accessibilityLabel={tx.emocao(e).rotulo}
                     accessibilityState={{ selected: escolha === e }}
                     style={[styles.opcao, estiloResposta(estado)]}>
                     <Pixel largura={16} altura={16} escala={3.5} rets={rosto(e, pele(e))} />
-                    <Text style={styles.opcaoTxt}>{INFO[e].rotulo}</Text>
+                    <Text style={styles.opcaoTxt}>{tx.emocao(e).rotulo}</Text>
                   </Pressable>
                 </Reacao>
               );
@@ -90,12 +92,12 @@ export function Emocoes({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Result
       </View>
 
       {!acertou ? <BotaoDica onPress={pedir} /> : null}
-      {dica && !acertou ? <CaixaDica texto={`Dica: olhe ${INFO[r.certa].pista}.`} /> : null}
-      {escolha && !acertou ? <CaixaQuase texto="Olhe a boca e os olhos dele. Tente de novo." /> : null}
+      {dica && !acertou ? <CaixaDica texto={tx.dicaOlhe(tx.emocao(r.certa).pista)} /> : null}
+      {escolha && !acertou ? <CaixaQuase texto={tx.quaseEmocao} /> : null}
       {acertou ? (
         <CaixaAcerto
-          texto={`Ele está ${INFO[r.certa].rotulo.toLowerCase()}: olhe ${INFO[r.certa].pista}.`}
-          botao={i + 1 >= rodadas.length ? 'Terminar jogo' : 'Próxima'}
+          texto={tx.acertoEmocao(r.certa)}
+          botao={i + 1 >= rodadas.length ? tx.terminarJogo : tx.proxima}
           onPress={proxima}
         />
       ) : null}

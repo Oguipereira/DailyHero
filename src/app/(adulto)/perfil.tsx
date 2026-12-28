@@ -97,7 +97,7 @@ export default function Perfil() {
 
       <Cartao estilo={{ gap: 10 }}>
         <Titulo2>Idioma do modo criança</Titulo2>
-        <Texto suave tamanho={13}>Textos e narração das missões da casa, das tarefas e do início. Os jogos ganham tradução na próxima versão.</Texto>
+        <Texto suave tamanho={13}>Textos e narração de tudo o que a criança vê: início, casa, tarefas e jogos. A área dos adultos continua em português.</Texto>
         <SeletorIdioma valor={app.idioma} onChange={app.mudarIdioma} rotulo="Idioma do modo criança" />
       </Cartao>
 

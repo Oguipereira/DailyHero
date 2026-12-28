@@ -137,6 +137,13 @@ O status de cada módulo (bem / em evolução / precisa reforço) compara **a cr
 - O exemplo do relatório ganhou 4 semanas de dados, uma marca por missão de casa, ajuda diminuindo com o tempo e dias "chateado" mais difíceis, para dar para ver todas as análises.
 - Corrigidos: "Tasks obrigatórias" virou "Missões em casa"; "1 tarefas" virou "1 tarefa".
 
+## Jogos no visual novo e traduzidos (28/12)
+
+- Os 8 jogos usam o mesmo visual claro da tela de tarefa: fundo branco, instrução em Fredoka, botão de ouvir azul, cartas brancas com faixa embaixo, "Quase" em laranja-claro, "Isso mesmo" em verde-claro e dica em amarelo-claro com anel azul. Nunca vermelho.
+- Os desenhos dos objetos continuam em pixel art por enquanto.
+- Todas as frases dos jogos (escritas e faladas) ficam em `src/jogos/textos.ts`, em português, inglês e espanhol. Os jogos pedem a frase pronta, então a gramática de cada idioma (artigos e gênero) fica num lugar só. Os testes conferem que nada ficou sem tradução.
+- Espanhol da Espanha nas palavras (plátano, calcetín), igual à voz es-ES.
+
 ## Excluir conta e app instalável (28/12)
 
 - **Excluir conta** fica no Perfil dos pais e no fim do painel do profissional, nunca no modo criança. As duas lojas exigem isso em apps com cadastro.
@@ -161,6 +168,6 @@ O status de cada módulo (bem / em evolução / precisa reforço) compara **a cr
 - Mostrar ao profissional o nível atual de cada jogo (hoje fica só no app da criança e na nuvem).
 - Vídeo gravado das tarefas (hoje é a animação com o herói; se entrar vídeo, ele substitui o palco).
 - Mais objetos para explorar na casa.
-- Traduzir os 8 jogos e a área dos adultos.
+- Traduzir a área dos adultos.
 - Trocar as cores soltas que ainda sobraram em algumas telas dos adultos (falar, painel do profissional) por tokens.
 - Espanhol da Espanha ou da América Latina (voz e palavras).

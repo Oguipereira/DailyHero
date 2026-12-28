@@ -5,10 +5,8 @@ import { duo, fontes } from '@/theme/tokens';
 
 import type { Momento } from './dados';
 import { rodadasOrganizar } from './geradores';
-import { BotaoDica, CaixaAcerto, CaixaQuase, Instrucao, Reacao, Sprite, emLinhas, estiloResposta, useDica, usePlacar, useSons, type EstadoReacao } from './kit';
+import { BotaoDica, CaixaAcerto, CaixaQuase, Instrucao, Reacao, Sprite, emLinhas, estiloResposta, useDica, usePlacar, useSons, useTextosJogo, type EstadoReacao } from './kit';
 import { REGRAS, type Nivel, type ResultadoJogo } from './regras';
-
-const rotuloLugar = (i: number, n: number) => (i === 0 ? 'Primeiro' : i === n - 1 ? 'Por último' : 'Depois');
 
 /**
  * Organizar o dia (hábitos e rotina): pôr os momentos do dia na ordem (acordar → ... → dormir).
@@ -16,6 +14,7 @@ const rotuloLugar = (i: number, n: number) => (i === 0 ? 'Primeiro' : i === n - 
  * Os lugares mostram "Primeiro / Depois / Por último", como um quadro de rotina visual.
  */
 export function Organizar({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: ResultadoJogo) => void }) {
+  const tx = useTextosJogo();
   const rodadas = useMemo(() => rodadasOrganizar(nivel), []);
   const total = REGRAS.organizar.rodadas;
   const placar = usePlacar();
@@ -68,7 +67,7 @@ export function Organizar({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Resu
 
   return (
     <View style={{ gap: 14 }}>
-      <Instrucao texto="Coloque o dia na ordem" fala="O que acontece primeiro no dia? Toque na ordem." rodada={rodada} total={total} />
+      <Instrucao texto={tx.coloqueNaOrdem} fala={tx.coloqueNaOrdemFala} rodada={rodada} total={total} />
 
       <View style={styles.lugares}>
         {r.certa.map((_, i) => {
@@ -76,12 +75,12 @@ export function Organizar({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Resu
           const ultimo = i === colocados.length - 1;
           return (
             <Reacao key={i} estado={m && ultimo ? 'acerto' : 'nada'} vez={vez} estilo={{ flex: 1 }}>
-              <View style={[styles.lugar, m && styles.lugarCheio]} accessible accessibilityLabel={`${rotuloLugar(i, n)}: ${m ? m.rotulo : 'vazio'}`}>
-                <Text style={[styles.lugarRotulo, m && { color: duo.verdeTexto }]}>{rotuloLugar(i, n)}</Text>
+              <View style={[styles.lugar, m && styles.lugarCheio]} accessible accessibilityLabel={`${tx.rotuloLugar(i, n)}: ${m ? tx.momento(m.id, m.rotulo) : tx.vazio}`}>
+                <Text style={[styles.lugarRotulo, m && { color: duo.verdeTexto }]}>{tx.rotuloLugar(i, n)}</Text>
                 {m ? <Sprite id={m.id} tam={tamLugar} /> : <Text style={styles.lugarNum}>{i + 1}</Text>}
                 {m ? (
                   <Text style={styles.lugarTxt} numberOfLines={2}>
-                    {m.rotulo}
+                    {tx.momento(m.id, m.rotulo)}
                   </Text>
                 ) : null}
               </View>
@@ -101,10 +100,10 @@ export function Organizar({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Resu
                     <Pressable
                       onPress={() => escolher(m)}
                       accessibilityRole="button"
-                      accessibilityLabel={m.rotulo}
+                      accessibilityLabel={tx.momento(m.id, m.rotulo)}
                       style={({ pressed }) => [styles.carta, estiloResposta(estado), pressed && styles.cartaApertada]}>
                       <Sprite id={m.id} tam={56} />
-                      <Text style={styles.cartaTxt}>{m.rotulo}</Text>
+                      <Text style={styles.cartaTxt}>{tx.momento(m.id, m.rotulo)}</Text>
                     </Pressable>
                   </Reacao>
                 );
@@ -115,8 +114,8 @@ export function Organizar({ nivel = 1, onFim }: { nivel?: Nivel; onFim: (r: Resu
         </View>
       ) : null}
 
-      {errado && !terminou ? <CaixaQuase texto="Ainda não. O que vem antes no dia?" /> : null}
-      {terminou ? <CaixaAcerto titulo="O dia está em ordem!" botao={rodada + 1 >= total ? 'Terminar jogo' : 'Próximo dia'} onPress={proxima} /> : null}
+      {errado && !terminou ? <CaixaQuase texto={tx.quaseOrganizar} /> : null}
+      {terminou ? <CaixaAcerto titulo={tx.diaEmOrdem} botao={rodada + 1 >= total ? tx.terminarJogo : tx.proximoDia} onPress={proxima} /> : null}
     </View>
   );
 }
